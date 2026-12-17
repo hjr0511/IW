@@ -1014,9 +1014,11 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 } else if (liveA) {
                   glowColor = 'rgba(239, 68, 68, 0.45)';
                 } else if (phSA) {
-                  glowColor = 'rgba(14, 165, 233, 0.42)';
+                  glowColor = 'rgba(37, 99, 235, 0.42)';
                 } else if (neuA) {
-                  glowColor = 'rgba(59, 130, 246, 0.35)';
+                  glowColor = spec.powerSources.mode === '3p'
+                    ? 'rgba(15, 23, 42, 0.45)'
+                    : 'rgba(37, 99, 235, 0.35)';
                 }
               }
               if (isError) {
@@ -1140,6 +1142,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 powerTestMode && !isLive && !isNeutral && simResult?.energizedPhaseS.has(term.id)
               );
               const isEnergized = isLive || isNeutral || isPhaseS;
+              const neutralIsBlack = spec.powerSources.mode === '3p';
 
               let padFill = '#FFFFFF';
               let padStroke = '#64748B';
@@ -1157,12 +1160,12 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
               if (isLive) {
                 padFill = '#EF4444';
                 padStroke = '#7F1D1D';
-              } else if (isNeutral) {
+              } else if (isPhaseS) {
                 padFill = '#2563EB';
                 padStroke = '#1E3A8A';
-              } else if (isPhaseS) {
-                padFill = '#EA580C';
-                padStroke = '#9A3412';
+              } else if (isNeutral) {
+                padFill = neutralIsBlack ? '#1E293B' : '#2563EB';
+                padStroke = neutralIsBlack ? '#020617' : '#1E3A8A';
               }
               if (isSelected) {
                 padFill = '#0284C7';
@@ -1205,9 +1208,11 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                       fill={
                         isLive
                           ? 'rgba(239, 68, 68, 0.34)'
-                          : isNeutral
+                          : isPhaseS
                             ? 'rgba(37, 99, 235, 0.34)'
-                            : 'rgba(234, 88, 12, 0.34)'
+                            : neutralIsBlack
+                              ? 'rgba(15, 23, 42, 0.40)'
+                              : 'rgba(37, 99, 235, 0.34)'
                       }
                     />
                   )}
