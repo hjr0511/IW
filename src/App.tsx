@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ClipboardCheck, Zap } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ClipboardCheck, Zap } from 'lucide-react';
 import { ALL_QUESTIONS, QUESTION_MAP } from './data/allQuestions';
 import {
   CoilStateMap,
@@ -73,6 +73,8 @@ export default function App() {
   });
   const [showGuidedHighlight, setShowGuidedHighlight] = useState(true);
   const [showNetLabels, setShowNetLabels] = useState(true);
+  const [questionMenuOpen, setQuestionMenuOpen] = useState(false);
+  const questionMenuRef = useRef<HTMLDivElement>(null);
 
   const spec = QUESTION_MAP[activeQuestionId];
   const wires = wiresByQuestion[activeQuestionId];
@@ -157,7 +159,26 @@ export default function App() {
     setSimInputs({ ...nextSpec.defaultInputs });
     prevCoilsRef.current = {};
     setElapsedSec(0);
+    setQuestionMenuOpen(false);
   }, []);
+
+  useEffect(() => {
+    if (!questionMenuOpen) return;
+    const onPointer = (event: MouseEvent) => {
+      if (!questionMenuRef.current?.contains(event.target as Node)) {
+        setQuestionMenuOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setQuestionMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [questionMenuOpen]);
 
   // Live diagnostics & full grading report
   const diagnostics = useMemo(() => diagnoseQuestionWiring(spec, wires), [spec, wires]);
@@ -319,8 +340,72 @@ export default function App() {
           </span>
         </div>
 
-        {/* Zone 2: 4 Core Navigation Links */}
+        {/* Zone 2: question dropdown sits immediately left of 接線實作 */}
         <nav className="flex items-center h-full gap-1 sm:gap-2">
+          <div ref={questionMenuRef} className="relative flex items-center h-full mr-1">
+            <button
+              type="button"
+              onClick={() => setQuestionMenuOpen((open) => !open)}
+              aria-expanded={questionMenuOpen}
+              aria-haspopup="listbox"
+              className="flex items-center gap-2 h-9 pl-2 pr-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white cursor-pointer hover:bg-slate-700"
+            >
+              <span
+                className="w-2 h-5 rounded-full shrink-0"
+                style={{ backgroundColor: spec.accentHex }}
+              />
+              <span className="leading-tight text-left whitespace-nowrap">
+                <span className="block text-[11px] font-bold">{spec.numberLabel}</span>
+                <span className="block text-[10px] font-semibold text-slate-300">{spec.shortTitle}</span>
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-300 transition-transform ${questionMenuOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+            {questionMenuOpen && (
+              <div
+                role="listbox"
+                aria-label="選擇題號"
+                className="absolute top-full left-0 z-50 mt-1 w-60 rounded-lg border border-slate-700 bg-[#1E293B] py-1 shadow-xl"
+              >
+                {ALL_QUESTIONS.map((q) => {
+                  const isActive = q.id === activeQuestionId;
+                  const best = bestScoreByQuestion[q.id];
+                  const passed = best !== undefined && best >= 70;
+                  const wireCount = wiresByQuestion[q.id].length;
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      onClick={() => handleSelectQuestion(q.id)}
+                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-left cursor-pointer ${
+                        isActive ? 'bg-slate-700 text-white' : 'text-slate-200 hover:bg-slate-800'
+                      }`}
+                    >
+                      <span
+                        className="w-2 h-5 rounded-full shrink-0"
+                        style={{ backgroundColor: q.accentHex }}
+                      />
+                      <span className="min-w-0 leading-tight">
+                        <span className="flex items-center gap-1.5 text-[11px] font-bold">
+                          {q.numberLabel}
+                          {passed && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
+                        </span>
+                        <span className="block text-[11px] text-slate-300">
+                          {q.shortTitle}
+                          {wireCount > 0 && (
+                            <span className="ml-1 font-mono text-[10px] text-amber-300">({wireCount})</span>
+                          )}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           {(
             [
               { id: 'wiring', label: '接線實作' },
@@ -357,57 +442,6 @@ export default function App() {
           立即評分
         </button>
       </header>
-
-      {/* 7-Question Color-Coded Selector Bar (Part of Workspace, Below Header) */}
-      <div className="shrink-0 bg-[#1E293B] border-b border-slate-700 px-4 py-2 flex items-center gap-2 overflow-x-auto">
-        {ALL_QUESTIONS.map((q) => {
-          const isActive = q.id === activeQuestionId;
-          const best = bestScoreByQuestion[q.id];
-          const passed = best !== undefined && best >= 70;
-          const wireCount = wiresByQuestion[q.id].length;
-
-          return (
-            <button
-              key={q.id}
-              type="button"
-              onClick={() => handleSelectQuestion(q.id)}
-              style={
-                isActive
-                  ? { backgroundColor: q.accentHex, borderColor: 'rgba(255,255,255,0.45)' }
-                  : undefined
-              }
-              className={`group flex items-center gap-2 px-3 py-1.5 rounded-lg border text-left transition-all shrink-0 cursor-pointer ${
-                isActive
-                  ? 'text-white shadow-sm'
-                  : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700/80 hover:text-white'
-              }`}
-            >
-              <span
-                className="w-2 h-6 rounded-full shrink-0"
-                style={{ backgroundColor: isActive ? '#FFFFFF' : q.accentHex }}
-              />
-              <div className="leading-tight">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                  <span>{q.numberLabel}</span>
-                  {passed && (
-                    <CheckCircle2
-                      className={`w-3.5 h-3.5 ${isActive ? 'text-amber-200' : 'text-emerald-400'}`}
-                    />
-                  )}
-                </div>
-                <div className={`text-[11px] ${isActive ? 'text-white/95 font-semibold' : 'text-slate-400 group-hover:text-slate-200'}`}>
-                  {q.shortTitle}
-                  {wireCount > 0 && !isActive && (
-                    <span className="ml-1 font-mono text-[10px] text-amber-300">
-                      ({wireCount})
-                    </span>
-                  )}
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
 
       {/* Main Content Workspace */}
       <main className="flex-1 min-h-0 flex overflow-hidden">
