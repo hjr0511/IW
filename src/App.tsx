@@ -413,7 +413,7 @@ export default function App() {
       <main className="flex-1 min-h-0 flex overflow-hidden">
         {view === 'wiring' && (
           <>
-            <div className="flex-1 min-w-0 h-full">
+            <div className="flex-1 min-w-0 h-full overflow-hidden">
               <WiringBoard
                 spec={spec}
                 wires={wires}

@@ -332,10 +332,13 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
   const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!selectedTerminalId) return;
     const svg = e.currentTarget;
-    const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * VIEWBOX_W;
-    const y = ((e.clientY - rect.top) / rect.height) * VIEWBOX_H - CONTENT_OFFSET_Y;
-    setCursorSvg({ x, y });
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const p = pt.matrixTransform(ctm.inverse());
+    setCursorSvg({ x: p.x, y: p.y - CONTENT_OFFSET_Y });
   };
 
   /** External attached top nameplate tab flush with box top edge — guaranteed never to overlap internal screws */
@@ -780,9 +783,26 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
     );
   };
 
+  const boardView = useMemo(() => {
+    let maxX = spec.tbSplitX + 140;
+    let maxY = 560;
+    for (const d of spec.devices) {
+      maxX = Math.max(maxX, d.x + d.w);
+      maxY = Math.max(maxY, d.y + d.h);
+    }
+    for (const t of spec.terminals) {
+      maxX = Math.max(maxX, t.x + 18);
+      maxY = Math.max(maxY, t.y + 18);
+    }
+    return {
+      viewW: Math.min(VIEWBOX_W, Math.ceil(maxX + 28)),
+      viewH: Math.min(VIEWBOX_H, Math.ceil(maxY + CONTENT_OFFSET_Y + 32)),
+    };
+  }, [spec]);
+
   const panelW = spec.tbSplitX - 18;
   const doorX = spec.tbSplitX + 10;
-  const doorW = VIEWBOX_W - doorX - 14;
+  const doorW = boardView.viewW - doorX - 12;
 
   return (
     <div className="relative flex flex-col w-full h-full bg-[#DCE6F2] select-none overflow-hidden">
@@ -848,11 +868,12 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
         </div>
       </div>
 
-      {/* Main SVG Industrial Switchgear Board */}
-      <div className="flex-1 min-h-0 w-full flex items-center justify-center p-2.5 overflow-auto">
+      {/* Board fills the left pane; the inspector stays outside this column. */}
+      <div className="relative min-h-0 w-full flex-1 overflow-hidden">
         <svg
-          viewBox={`0 0 ${VIEWBOX_W} ${VIEWBOX_H}`}
-          className="w-full h-full max-h-full object-contain drop-shadow-sm"
+          viewBox={`0 0 ${boardView.viewW} ${boardView.viewH}`}
+          preserveAspectRatio="xMidYMid meet"
+          className="absolute inset-0 h-full w-full"
           onMouseMove={handleSvgMouseMove}
           onClick={onBackgroundClick}
         >
@@ -886,7 +907,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             x={10}
             y={8}
             width={panelW}
-            height={VIEWBOX_H - 16}
+            height={boardView.viewH - 12}
             rx={12}
             fill="url(#panel-bg-grad)"
             stroke="#94A3B8"
@@ -896,7 +917,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             x={10}
             y={8}
             width={panelW}
-            height={VIEWBOX_H - 16}
+            height={boardView.viewH - 12}
             rx={12}
             fill="url(#din-grid)"
           />
@@ -915,7 +936,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             x={doorX}
             y={8}
             width={doorW}
-            height={VIEWBOX_H - 16}
+            height={boardView.viewH - 12}
             rx={12}
             fill="url(#door-bg-grad)"
             stroke="#64748B"
@@ -932,7 +953,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             x1={spec.tbSplitX}
             y1={14}
             x2={spec.tbSplitX}
-            y2={VIEWBOX_H - 14}
+            y2={boardView.viewH - 10}
             stroke={spec.accentHex}
             strokeWidth={2}
             strokeDasharray="6 6"
