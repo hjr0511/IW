@@ -11,6 +11,7 @@ import {
   getWireKindMetaForQuestion,
 } from '../data/questionTypes';
 import { DiagnosticItem, getTerminalWireCounts, isStepCompleted } from '../engine/circuitSimulator';
+import { routeWires } from '../engine/wireRouter';
 
 interface WiringBoardProps {
   spec: QuestionSpec;
@@ -224,56 +225,6 @@ function rectOverlapsTerminals(
   return false;
 }
 
-function buildWirePath(
-  a: TerminalDef,
-  b: TerminalDef,
-  indexOffset: number,
-  tbSplitX: number
-): { d: string; midX: number; midY: number } {
-  const jitter = ((indexOffset % 5) - 2) * 8;
-  const dx = Math.abs(a.x - b.x);
-  const dy = Math.abs(a.y - b.y);
-
-  if (dy <= 16 && dx <= 115) {
-    const arcY = Math.min(a.y, b.y) - 16 - Math.abs(jitter) * 0.4;
-    return {
-      d: `M ${a.x} ${a.y} L ${a.x} ${arcY} L ${b.x} ${arcY} L ${b.x} ${b.y}`,
-      midX: (a.x + b.x) / 2,
-      midY: arcY,
-    };
-  }
-
-  if (dx <= 20) {
-    const offsetX = a.x + (a.x > tbSplitX ? 22 : -22) + jitter * 0.5;
-    return {
-      d: `M ${a.x} ${a.y} L ${offsetX} ${a.y} L ${offsetX} ${b.y} L ${b.x} ${b.y}`,
-      midX: offsetX,
-      midY: (a.y + b.y) / 2,
-    };
-  }
-
-  const ductY =
-    Math.abs(a.y - b.y) < 55
-      ? Math.min(a.y, b.y) - 26 + jitter
-      : (a.y + b.y) / 2 + jitter;
-
-  const midX = (a.x + b.x) / 2 + jitter * 0.5;
-
-  if (dy > dx * 1.15) {
-    return {
-      d: `M ${a.x} ${a.y} L ${a.x} ${ductY} L ${b.x} ${ductY} L ${b.x} ${b.y}`,
-      midX: (a.x + b.x) / 2,
-      midY: ductY,
-    };
-  }
-
-  return {
-    d: `M ${a.x} ${a.y} L ${midX} ${a.y} L ${midX} ${b.y} L ${b.x} ${b.y}`,
-    midX,
-    midY: (a.y + b.y) / 2,
-  };
-}
-
 export const WiringBoard: React.FC<WiringBoardProps> = ({
   spec,
   wires,
@@ -313,6 +264,24 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
   }, [spec.terminals]);
 
   const wireCounts = useMemo(() => getTerminalWireCounts(spec, wires), [spec, wires]);
+
+  const wireRoutes = useMemo(() => {
+    const pairs: { id: string; a: TerminalDef; b: TerminalDef }[] = [];
+    for (const w of wires) {
+      const a = termMap[w.from];
+      const b = termMap[w.to];
+      if (a && b) pairs.push({ id: w.id, a, b });
+    }
+    return routeWires(pairs, spec.devices);
+  }, [wires, termMap, spec.devices]);
+
+  const guideRoute = useMemo(() => {
+    if (!guidedStep) return null;
+    const a = termMap[guidedStep.from];
+    const b = termMap[guidedStep.to];
+    if (!a || !b) return null;
+    return routeWires([{ id: 'guide', a, b }], spec.devices).get('guide') ?? null;
+  }, [guidedStep, termMap, spec.devices]);
 
   const errorWireIds = useMemo(() => {
     const set = new Set<string>();
@@ -1026,12 +995,10 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             {spec.devices.map(renderDeviceBox)}
 
             {/* Drawn Wires */}
-            {!hideWires && wires.map((w, idx) => {
-              const a = termMap[w.from];
-              const b = termMap[w.to];
-              if (!a || !b) return null;
-
-              const { d, midX, midY } = buildWirePath(a, b, idx, spec.tbSplitX);
+            {!hideWires && wires.map((w) => {
+              const route = wireRoutes.get(w.id);
+              if (!route) return null;
+              const { d, midX, midY } = route;
               const meta = getWireKindMetaForQuestion(spec.id, w.kind);
               const isHovered = hoveredWireId === w.id;
               const isError = errorWireIds.has(w.id);
@@ -1127,13 +1094,11 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             })}
 
             {/* Guided Step Target Guide Line */}
-            {guidedPending && guidedStep && (
+            {guidedPending && guideRoute && (
               <g pointerEvents="none">
-                <line
-                  x1={termMap[guidedStep.from].x}
-                  y1={termMap[guidedStep.from].y}
-                  x2={termMap[guidedStep.to].x}
-                  y2={termMap[guidedStep.to].y}
+                <path
+                  d={guideRoute.d}
+                  fill="none"
                   stroke={spec.accentHex}
                   strokeWidth={2.5}
                   strokeDasharray="7 5"
