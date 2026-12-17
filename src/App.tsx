@@ -505,6 +505,7 @@ export default function App() {
                 showGuidedHighlight={false}
                 showNetLabels={showNetLabels}
                 powerTestMode={true}
+                hideWires={Boolean(simInputs[spec.mainPowerBreakerKey])}
                 simResult={simResult}
                 diagnostics={diagnostics}
                 onTerminalClick={() => {}}

@@ -21,6 +21,8 @@ interface WiringBoardProps {
   showGuidedHighlight: boolean;
   showNetLabels: boolean;
   powerTestMode: boolean;
+  /** 送電測試且總電源合上時，先藏起導線，切斷後再顯示。 */
+  hideWires?: boolean;
   simResult: QuestionSimResult | null;
   diagnostics: DiagnosticItem[];
   onTerminalClick: (terminalId: string) => void;
@@ -281,6 +283,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
   showGuidedHighlight,
   showNetLabels,
   powerTestMode,
+  hideWires = false,
   simResult,
   diagnostics,
   onTerminalClick,
@@ -875,6 +878,12 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
               </span>
               <span className="text-rose-600 font-semibold">（點擊導線即可拆除）</span>
             </span>
+          ) : hideWires ? (
+            <span className="text-slate-600">
+              <strong className="text-slate-800">總電源已投入，導線已隱藏</strong>
+              <span className="mx-2 text-slate-400">·</span>
+              切斷總電源後，導線會再顯示
+            </span>
           ) : (
             <span className="text-slate-600">
               <strong className="text-slate-800">{spec.numberLabel} {spec.title}</strong>
@@ -1017,7 +1026,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             {spec.devices.map(renderDeviceBox)}
 
             {/* Drawn Wires */}
-            {wires.map((w, idx) => {
+            {!hideWires && wires.map((w, idx) => {
               const a = termMap[w.from];
               const b = termMap[w.to];
               if (!a || !b) return null;
@@ -1230,7 +1239,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                     {term.label}
                   </text>
 
-                  {count >= 2 && (
+                  {!hideWires && count >= 2 && (
                     <g>
                       <circle
                         cx={term.x + 10}
