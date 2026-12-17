@@ -308,6 +308,272 @@ export function evaluateQuestionSnapshot(
   };
 }
 
+type PhaseName = 'R' | 'S' | 'T';
+
+/** 雙連通塊樹上，從電源到負載端點的路徑；岔出去的支線不算迴路。 */
+function verticesOnSimplePaths(
+  adj: Map<string, Set<string>>,
+  allowed: Set<string>,
+  source: string,
+  targets: Set<string>
+): Set<string> {
+  const result = new Set<string>();
+  if (!allowed.has(source) || targets.size === 0) return result;
+  if (targets.has(source)) result.add(source);
+
+  let timer = 0;
+  const disc = new Map<string, number>();
+  const low = new Map<string, number>();
+  const parent = new Map<string, string>();
+  const edgeStack: Array<[string, string]> = [];
+  const blocks: Array<Set<string>> = [];
+
+  const dfs = (u: string) => {
+    disc.set(u, timer);
+    low.set(u, timer);
+    timer += 1;
+    let children = 0;
+    for (const v of adj.get(u) ?? []) {
+      if (!allowed.has(v)) continue;
+      if (!disc.has(v)) {
+        children += 1;
+        parent.set(v, u);
+        edgeStack.push([u, v]);
+        dfs(v);
+        low.set(u, Math.min(low.get(u)!, low.get(v)!));
+        const closesBlock = (u === source && children > 1) || (u !== source && low.get(v)! >= disc.get(u)!);
+        if (closesBlock) {
+          const block = new Set<string>();
+          while (edgeStack.length > 0) {
+            const edge = edgeStack.pop()!;
+            block.add(edge[0]);
+            block.add(edge[1]);
+            if (edge[0] === u && edge[1] === v) break;
+          }
+          blocks.push(block);
+        }
+      } else if (v !== parent.get(u) && disc.get(v)! < disc.get(u)!) {
+        edgeStack.push([u, v]);
+        low.set(u, Math.min(low.get(u)!, disc.get(v)!));
+      }
+    }
+  };
+
+  dfs(source);
+  if (edgeStack.length > 0) {
+    const block = new Set<string>();
+    while (edgeStack.length > 0) {
+      const edge = edgeStack.pop()!;
+      block.add(edge[0]);
+      block.add(edge[1]);
+    }
+    blocks.push(block);
+  }
+
+  const membership = new Map<string, number[]>();
+  for (let i = 0; i < blocks.length; i++) {
+    for (const vertex of blocks[i]) {
+      const list = membership.get(vertex);
+      if (list) list.push(i);
+      else membership.set(vertex, [i]);
+    }
+  }
+  const cuts = new Set<string>();
+  for (const [vertex, list] of membership) {
+    if (list.length > 1) cuts.add(vertex);
+  }
+
+  const tree = new Map<string, Set<string>>();
+  const link = (a: string, b: string) => {
+    if (!tree.has(a)) tree.set(a, new Set());
+    if (!tree.has(b)) tree.set(b, new Set());
+    tree.get(a)!.add(b);
+    tree.get(b)!.add(a);
+  };
+  for (const cut of cuts) {
+    for (const blockId of membership.get(cut) ?? []) link(`c:${cut}`, `b:${blockId}`);
+  }
+
+  const locate = (vertex: string) => {
+    if (cuts.has(vertex)) return `c:${vertex}`;
+    const blocksOfVertex = membership.get(vertex);
+    return blocksOfVertex && blocksOfVertex.length > 0 ? `b:${blocksOfVertex[0]}` : '';
+  };
+
+  const addBlock = (key: string) => {
+    if (key.startsWith('b:')) {
+      for (const vertex of blocks[Number(key.slice(2))]) result.add(vertex);
+    } else if (key.startsWith('c:')) {
+      result.add(key.slice(2));
+    }
+  };
+
+  for (const target of targets) {
+    if (!allowed.has(target) || !membership.has(target)) continue;
+    const start = locate(source);
+    const goal = locate(target);
+    if (!start || !goal) continue;
+    if (start === goal) {
+      addBlock(start);
+      result.add(source);
+      result.add(target);
+      continue;
+    }
+    const prev = new Map<string, string | null>();
+    const queue = [start];
+    prev.set(start, null);
+    let found = false;
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      if (cur === goal) {
+        found = true;
+        break;
+      }
+      for (const next of tree.get(cur) ?? []) {
+        if (prev.has(next)) continue;
+        prev.set(next, cur);
+        queue.push(next);
+      }
+    }
+    if (!found) continue;
+    let cur: string | null = goal;
+    while (cur) {
+      addBlock(cur);
+      cur = prev.get(cur) ?? null;
+    }
+  }
+
+  return result;
+}
+
+function loopDisplayNodes(
+  spec: QuestionSpec,
+  adj: Map<string, Set<string>>,
+  snap: QuestionSnapResult,
+  shown: Pick<QuestionSimResult, 'coils' | 'lamps' | 'motors' | 'auxLoads' | 'shortCircuit'>
+): { live: Set<string>; neutral: Set<string>; phaseS: Set<string> } {
+  const live = new Set<string>();
+  const neutral = new Set<string>();
+  const phaseS = new Set<string>();
+  const phaseOf = (node: string): PhaseName | null =>
+    getPhaseOf(node, snap.phaseNodes.R, snap.phaseNodes.S, snap.phaseNodes.T);
+
+  const sourceOf = (phase: PhaseName): string | undefined => {
+    if (spec.powerSources.mode === '1p') {
+      if (phase === 'R') return spec.powerSources.L;
+      if (phase === 'T') return spec.powerSources.N;
+      return undefined;
+    }
+    if (phase === 'R') return spec.powerSources.R;
+    if (phase === 'S') return spec.powerSources.S;
+    return spec.powerSources.T;
+  };
+
+  if (shown.shortCircuit) {
+    const pairs: Array<[string, string]> = [];
+    if (spec.powerSources.mode === '1p') {
+      pairs.push([spec.powerSources.L!, spec.powerSources.N!]);
+    } else {
+      const srcR = spec.powerSources.R!;
+      const srcS = spec.powerSources.S!;
+      const srcT = spec.powerSources.T!;
+      if (snap.phaseNodes.R.has(srcS)) pairs.push([srcR, srcS]);
+      if (snap.phaseNodes.R.has(srcT)) pairs.push([srcR, srcT]);
+      if (snap.phaseNodes.S.has(srcT)) pairs.push([srcS, srcT]);
+    }
+    const allowed = new Set<string>([
+      ...snap.phaseNodes.R,
+      ...snap.phaseNodes.S,
+      ...snap.phaseNodes.T,
+    ]);
+    for (const [from, to] of pairs) {
+      for (const node of verticesOnSimplePaths(adj, allowed, from, new Set([to]))) live.add(node);
+    }
+    return { live, neutral, phaseS };
+  }
+
+  const targets: Record<PhaseName, Set<string>> = {
+    R: new Set<string>(),
+    S: new Set<string>(),
+    T: new Set<string>(),
+  };
+  const consider = (a: string, b: string) => {
+    const phaseA = phaseOf(a);
+    const phaseB = phaseOf(b);
+    if (!phaseA || !phaseB || phaseA === phaseB) return;
+    targets[phaseA].add(a);
+    targets[phaseB].add(b);
+  };
+
+  for (const coil of spec.coilDefs) {
+    if (shown.coils[coil.id]) consider(coil.t1, coil.t2);
+  }
+  for (const lamp of spec.lamps) {
+    if (shown.lamps[lamp.id]) consider(lamp.t1, lamp.t2);
+  }
+  for (const aux of spec.auxLoads) {
+    if (!shown.auxLoads[aux.id]) continue;
+    if (aux.terminals.length === 2) consider(aux.terminals[0], aux.terminals[1]);
+    if (aux.terminals.length >= 3) {
+      const phases = aux.terminals.map((terminal) => phaseOf(terminal));
+      if (phases[0] && phases[1] && phases[2] && new Set(phases).size === 3) {
+        aux.terminals.forEach((terminal, index) => targets[phases[index]!].add(terminal));
+      }
+    }
+  }
+  for (const motor of spec.motors) {
+    if (motor.mode === 'single-phase-rev') {
+      consider(motor.terminals[0], motor.terminals[1]);
+      consider(motor.terminals[2], motor.terminals[3]);
+      continue;
+    }
+    if (motor.mode === 'three-phase-yd') {
+      const [u, v, w, x, y, z] = motor.terminals;
+      const head = [phaseOf(u), phaseOf(v), phaseOf(w)];
+      if (head[0] && head[1] && head[2] && new Set(head).size === 3) {
+        targets[head[0]].add(u);
+        targets[head[1]].add(v);
+        targets[head[2]].add(w);
+        const tail = [phaseOf(x), phaseOf(y), phaseOf(z)];
+        const reached = bfsReachable(adj, x);
+        const isStar = !tail[0] && !tail[1] && !tail[2] && reached.has(y) && reached.has(z);
+        const isDelta = Boolean(tail[0] && tail[1] && tail[2] && new Set(tail).size === 3);
+        if (isDelta) {
+          targets[tail[0]!].add(x);
+          targets[tail[1]!].add(y);
+          targets[tail[2]!].add(z);
+        } else if (isStar) {
+          const starAllowed = new Set<string>();
+          for (const node of reached) {
+            if (!phaseOf(node)) starAllowed.add(node);
+          }
+          for (const node of verticesOnSimplePaths(adj, starAllowed, x, new Set([y, z]))) neutral.add(node);
+        }
+      }
+      continue;
+    }
+    const [u, v, w] = motor.terminals;
+    const phases = [phaseOf(u), phaseOf(v), phaseOf(w)];
+    if (phases[0] && phases[1] && phases[2] && new Set(phases).size === 3) {
+      targets[phases[0]].add(u);
+      targets[phases[1]].add(v);
+      targets[phases[2]].add(w);
+    }
+  }
+
+  const paint = (phase: PhaseName, bucket: Set<string>) => {
+    const source = sourceOf(phase);
+    if (!source) return;
+    for (const node of verticesOnSimplePaths(adj, snap.phaseNodes[phase], source, targets[phase])) {
+      bucket.add(node);
+    }
+  };
+  paint('R', live);
+  paint('T', neutral);
+  paint('S', phaseS);
+  return { live, neutral, phaseS };
+}
+
 export function simulateQuestion(
   spec: QuestionSpec,
   wires: Wire[],
@@ -318,19 +584,32 @@ export function simulateQuestion(
   const emptyCoils: CoilStateMap = {};
   for (const c of spec.coilDefs) emptyCoils[c.id] = Boolean(prevCoils[c.id]);
 
-  if (!breakerOn) {
-    const snap = evaluateQuestionSnapshot(spec, wires, inputs, {});
+  const present = (
+    coilState: CoilStateMap,
+    snap: QuestionSnapResult,
+    shown: Omit<QuestionSimResult, 'energizedLiveNodes' | 'energizedNeutralNodes' | 'energizedPhaseS'>
+  ): QuestionSimResult => {
+    const adj = buildGraph(spec, wires, inputs, coilState);
+    const loops = loopDisplayNodes(spec, adj, snap, shown);
     return {
+      ...shown,
+      energizedLiveNodes: loops.live,
+      energizedNeutralNodes: loops.neutral,
+      energizedPhaseS: loops.phaseS,
+    };
+  };
+
+  if (!breakerOn) {
+    const coilState: CoilStateMap = {};
+    const snap = evaluateQuestionSnapshot(spec, wires, inputs, coilState);
+    return present(coilState, snap, {
       coils: Object.fromEntries(spec.coilDefs.map((c) => [c.id, false])),
       lamps: snap.lamps,
       motors: snap.motors,
       auxLoads: snap.auxLoads,
       shortCircuit: snap.shortCircuit,
       shortPath: snap.shortPath,
-      energizedLiveNodes: snap.liveNodes,
-      energizedNeutralNodes: snap.neutralNodes,
-      energizedPhaseS: snap.phaseNodes.S,
-    };
+    });
   }
 
   let current: CoilStateMap = { ...emptyCoils };
@@ -339,47 +618,38 @@ export function simulateQuestion(
   for (let iter = 0; iter < 14; iter++) {
     lastSnap = evaluateQuestionSnapshot(spec, wires, inputs, current);
     if (lastSnap.shortCircuit) {
-      return {
+      return present(current, lastSnap, {
         coils: Object.fromEntries(spec.coilDefs.map((c) => [c.id, false])),
         lamps: lastSnap.lamps,
         motors: lastSnap.motors,
         auxLoads: lastSnap.auxLoads,
         shortCircuit: true,
         shortPath: lastSnap.shortPath,
-        energizedLiveNodes: lastSnap.liveNodes,
-        energizedNeutralNodes: lastSnap.neutralNodes,
-        energizedPhaseS: lastSnap.phaseNodes.S,
-      };
+      });
     }
 
     const same = spec.coilDefs.every((c) => Boolean(lastSnap.nextCoils[c.id]) === Boolean(current[c.id]));
     if (same) {
-      return {
+      return present(current, lastSnap, {
         coils: current,
         lamps: lastSnap.lamps,
         motors: lastSnap.motors,
         auxLoads: lastSnap.auxLoads,
         shortCircuit: false,
         shortPath: [],
-        energizedLiveNodes: lastSnap.liveNodes,
-        energizedNeutralNodes: lastSnap.neutralNodes,
-        energizedPhaseS: lastSnap.phaseNodes.S,
-      };
+      });
     }
     current = { ...lastSnap.nextCoils };
   }
 
-  return {
+  return present(current, lastSnap, {
     coils: current,
     lamps: lastSnap.lamps,
     motors: lastSnap.motors,
     auxLoads: lastSnap.auxLoads,
     shortCircuit: false,
     shortPath: [],
-    energizedLiveNodes: lastSnap.liveNodes,
-    energizedNeutralNodes: lastSnap.neutralNodes,
-    energizedPhaseS: lastSnap.phaseNodes.S,
-  };
+  });
 }
 
 export function isDirectDoorBypass(
