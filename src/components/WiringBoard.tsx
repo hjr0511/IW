@@ -1144,8 +1144,8 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 padStroke = '#D97706';
               }
               if (isLive) {
-                padFill = '#FEE2E2';
-                padStroke = '#DC2626';
+                padFill = '#EF4444';
+                padStroke = '#7F1D1D';
               }
               if (isErrorPin) {
                 padFill = '#FEE2E2';
@@ -1159,7 +1159,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 padStroke = spec.accentHex;
               }
 
-              const radius = isSelected || isHovered || isGuidedEndpoint ? 11.5 : 9.5;
+              const radius = isSelected || isHovered || isGuidedEndpoint || isLive ? 12 : 9.5;
 
               return (
                 <g
@@ -1184,13 +1184,17 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                     />
                   )}
 
+                  {isLive && (
+                    <circle cx={term.x} cy={term.y} r={18} fill="rgba(239, 68, 68, 0.34)" />
+                  )}
+
                   <circle
                     cx={term.x}
                     cy={term.y}
                     r={radius}
                     fill={padFill}
                     stroke={padStroke}
-                    strokeWidth={isSelected || isGuidedEndpoint || isErrorPin ? 2.4 : 1.6}
+                    strokeWidth={isSelected || isGuidedEndpoint || isErrorPin || isLive ? 2.6 : 1.6}
                   />
 
                   <text
@@ -1199,7 +1203,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                     textAnchor="middle"
                     className={`font-mono font-bold select-none ${
                       term.label.length >= 3 ? 'text-[7.5px]' : 'text-[8.5px]'
-                    } ${isSelected ? 'fill-white' : 'fill-slate-900'}`}
+                    } ${isSelected || isLive ? 'fill-white' : 'fill-slate-900'}`}
                   >
                     {term.label}
                   </text>
