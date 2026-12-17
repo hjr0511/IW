@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   DeviceBox,
   DeviceStyleKind,
@@ -31,6 +31,8 @@ interface WiringBoardProps {
 const VIEWBOX_W = 1400;
 const VIEWBOX_H = 840;
 const CONTENT_OFFSET_Y = 28;
+const LENS_PX = 188;
+const LENS_MAG = 3.2;
 
 interface DevicePalette {
   headerBg: string;
@@ -288,6 +290,10 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
   const [hoveredTerminalId, setHoveredTerminalId] = useState<string | null>(null);
   const [hoveredWireId, setHoveredWireId] = useState<string | null>(null);
   const [cursorSvg, setCursorSvg] = useState<{ x: number; y: number } | null>(null);
+  const [magnifierOn, setMagnifierOn] = useState(false);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const lensRef = useRef<HTMLDivElement>(null);
+  const lensSvgRef = useRef<SVGSVGElement>(null);
 
   const termMap = useMemo(
     () => Object.fromEntries(spec.terminals.map((t) => [t.id, t])),
@@ -337,8 +343,11 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
   const hoveredTerminal = hoveredTerminalId ? termMap[hoveredTerminalId] : null;
   const hoveredWire = hoveredWireId ? wires.find((w) => w.id === hoveredWireId) ?? null : null;
 
+  const hideLens = () => {
+    if (lensRef.current) lensRef.current.style.opacity = '0';
+  };
+
   const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!selectedTerminalId) return;
     const svg = e.currentTarget;
     const ctm = svg.getScreenCTM();
     if (!ctm) return;
@@ -346,6 +355,21 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
     pt.x = e.clientX;
     pt.y = e.clientY;
     const p = pt.matrixTransform(ctm.inverse());
+
+    if (magnifierOn && lensRef.current && lensSvgRef.current && boardRef.current) {
+      const span = LENS_PX / (Math.abs(ctm.a) * LENS_MAG);
+      const half = span / 2;
+      lensSvgRef.current.setAttribute('viewBox', `${p.x - half} ${p.y - half} ${span} ${span}`);
+      const host = boardRef.current.getBoundingClientRect();
+      let left = e.clientX - host.left + 22;
+      let top = e.clientY - host.top - LENS_PX - 18;
+      if (left + LENS_PX > host.width - 8) left = e.clientX - host.left - LENS_PX - 22;
+      if (top < 8) top = e.clientY - host.top + 22;
+      lensRef.current.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      lensRef.current.style.opacity = '1';
+    }
+
+    if (!selectedTerminalId) return;
     setCursorSvg({ x: p.x, y: p.y - CONTENT_OFFSET_Y });
   };
 
@@ -861,6 +885,20 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
         </div>
 
         <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setMagnifierOn((on) => !on);
+              hideLens();
+            }}
+            className={`px-2.5 py-1 rounded-md border font-bold cursor-pointer ${
+              magnifierOn
+                ? 'bg-slate-900 border-slate-900 text-white'
+                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            放大鏡
+          </button>
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-sm bg-[#1D4ED8]" /> 接觸器
           </span>
@@ -877,12 +915,16 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
       </div>
 
       {/* Board fills the left pane; the inspector stays outside this column. */}
-      <div className="relative min-h-0 w-full flex-1 overflow-hidden">
+      <div ref={boardRef} className="relative min-h-0 w-full flex-1 overflow-hidden">
         <svg
           viewBox={`0 0 ${boardView.viewW} ${boardView.viewH}`}
           preserveAspectRatio="xMidYMid meet"
           className="absolute inset-0 h-full w-full"
           onMouseMove={handleSvgMouseMove}
+          onMouseLeave={() => {
+            hideLens();
+            setCursorSvg(null);
+          }}
           onClick={onBackgroundClick}
         >
           <defs>
@@ -910,6 +952,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             </linearGradient>
           </defs>
 
+          <g id="wiring-magnifier-source">
           {/* Left Zone: Control Panel Plate (器具板) */}
           <rect
             x={10}
@@ -1209,7 +1252,23 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
               );
             })}
           </g>
+          </g>
         </svg>
+        {magnifierOn && (
+          <div
+            ref={lensRef}
+            className="pointer-events-none absolute left-0 top-0 z-30 opacity-0"
+            style={{ width: LENS_PX, height: LENS_PX }}
+          >
+            <div className="relative h-full w-full overflow-hidden rounded-full border-[3px] border-slate-900 bg-[#F4F8FC] shadow-xl">
+              <svg ref={lensSvgRef} width={LENS_PX} height={LENS_PX} className="block">
+                <use href="#wiring-magnifier-source" />
+              </svg>
+              <div className="absolute left-1/2 top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 bg-slate-900/50" />
+              <div className="absolute left-1/2 top-1/2 h-px w-4 -translate-x-1/2 -translate-y-1/2 bg-slate-900/50" />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
