@@ -5,6 +5,7 @@ import {
   make8PinRelayTerminals,
   makeTbBridgeTerminals,
   motorRunLabel,
+  arrangeTeachingOrder,
   publicAsset,
   stepsToStandardWires,
 } from './questionTypes';
@@ -194,7 +195,7 @@ export const Q5_SPEC: QuestionSpec = {
     { id: 'COS2:b1', deviceId: 'COS2-B', label: 'B上', x: 1056, y: 402, zone: 'door', role: 'COS2 B機上', detail: '線 6', circuitGroup: 'control' },
     { id: 'COS2:b2', deviceId: 'COS2-B', label: 'B下', x: 1056, y: 434, zone: 'door', role: 'COS2 B機下', detail: '線 11', circuitGroup: 'control' },
   ],
-  guidedSteps: q5Steps,
+  guidedSteps: arrangeTeachingOrder(q5Steps),
   standardWires: stepsToStandardWires(q5Steps),
   wireCodeRef: [
     { code: 'A~I / J~O', section: '主電路', description: 'MCCB → MC1/TH-RY1 → 抽水機 NO.1 與 MC2/TH-RY2 → NO.2' },
@@ -506,7 +507,7 @@ export const Q6_SPEC: QuestionSpec = {
     { id: 'PB2:1', deviceId: 'PB2', label: 'a上', x: 1068, y: 276, zone: 'door', role: 'PB2 起動上', detail: '線 4', circuitGroup: 'control' },
     { id: 'PB2:2', deviceId: 'PB2', label: 'a下', x: 1068, y: 308, zone: 'door', role: 'PB2 起動下', detail: '線 5', circuitGroup: 'control' },
   ],
-  guidedSteps: q6Steps,
+  guidedSteps: arrangeTeachingOrder(q6Steps),
   standardWires: stepsToStandardWires(q6Steps),
   wireCodeRef: [
     { code: 'A~F', section: '主電路', description: 'Q1 → KM1 → 馬達首端 U、V、W' },
@@ -779,7 +780,7 @@ export const Q7_SPEC: QuestionSpec = {
     { id: 'PB4:1', deviceId: 'PB4', label: 'a上', x: 1112, y: 266, zone: 'door', role: 'PB4 反轉啟上', detail: '線 7', circuitGroup: 'control' },
     { id: 'PB4:2', deviceId: 'PB4', label: 'a下', x: 1112, y: 298, zone: 'door', role: 'PB4 反轉啟下', detail: '線 8', circuitGroup: 'control' },
   ],
-  guidedSteps: q7Steps,
+  guidedSteps: arrangeTeachingOrder(q7Steps),
   standardWires: stepsToStandardWires(q7Steps),
   wireCodeRef: [
     { code: 'A~F', section: '主電路', description: 'Q1 → KM1(正轉) 與 KM2(反轉對調 R/T) → TB2(U,V,W)' },

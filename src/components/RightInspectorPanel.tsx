@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -53,9 +53,9 @@ const WIRE_KINDS: WireKind[] = ['ground', 'main-l', 'main-n', 'main-load', 'cont
 const STAGE_LABELS: Array<{ id: 0 | 1 | 2 | 3 | 4; label: string }> = [
   { id: 0, label: '全部' },
   { id: 1, label: '接地' },
-  { id: 2, label: '主電路' },
-  { id: 3, label: '電源' },
-  { id: 4, label: '邏輯' },
+  { id: 2, label: '電源' },
+  { id: 3, label: '控制' },
+  { id: 4, label: '主電路' },
 ];
 
 export const RightInspectorPanel: React.FC<RightInspectorPanelProps> = ({
@@ -81,6 +81,10 @@ export const RightInspectorPanel: React.FC<RightInspectorPanelProps> = ({
   const [stageFilter, setStageFilter] = useState<0 | 1 | 2 | 3 | 4>(0);
 
   const steps = spec.guidedSteps;
+
+  useEffect(() => {
+    setStageFilter(0);
+  }, [spec.id]);
   const completedCount = steps.filter((s) => isStepCompleted(wires, s.from, s.to)).length;
   const safeIdx = Math.min(currentStepIndex, Math.max(0, steps.length - 1));
   const activeStep = steps[safeIdx] ?? null;
@@ -342,7 +346,9 @@ export const RightInspectorPanel: React.FC<RightInspectorPanelProps> = ({
             {/* Stage Filter + Compact Step List */}
             <div className="space-y-1.5">
               <div className="flex items-center gap-1">
-                {STAGE_LABELS.map((st) => (
+                {STAGE_LABELS.filter(
+                  (st) => st.id === 0 || steps.some((step) => step.stage === st.id)
+                ).map((st) => (
                   <button
                     key={st.id}
                     type="button"

@@ -497,6 +497,37 @@ export function makeTbBridgeTerminals(
   });
 }
 
+const SUPPLY_TERMINAL = /^TB1:(L|N|R|S|T)$/;
+const BREAKER_LINE_TERMINAL = /^(NFB|NFB1|Q1|MCCB):(L1|L2|L3|N1)$/;
+
+/** 引導順序：接地 → 電源進 NFB／斷路器上端 → 控制電路 → 主電路。 */
+export function arrangeTeachingOrder(steps: GuidedStep[]): GuidedStep[] {
+  const ground: GuidedStep[] = [];
+  const powerIn: GuidedStep[] = [];
+  const control: GuidedStep[] = [];
+  const main: GuidedStep[] = [];
+
+  for (const step of steps) {
+    const touchesSupply = SUPPLY_TERMINAL.test(step.from) || SUPPLY_TERMINAL.test(step.to);
+    const touchesBreakerLine =
+      BREAKER_LINE_TERMINAL.test(step.from) || BREAKER_LINE_TERMINAL.test(step.to);
+    if (step.kind === 'ground') ground.push(step);
+    else if (step.kind !== 'control' && touchesSupply && touchesBreakerLine) powerIn.push(step);
+    else if (step.kind === 'control') control.push(step);
+    else main.push(step);
+  }
+
+  const phase = (list: GuidedStep[], stage: 1 | 2 | 3 | 4, stageName: string) =>
+    list.map((step) => ({ ...step, stage, stageName }));
+
+  return [
+    ...phase(ground, 1, '階段一：接地線'),
+    ...phase(powerIn, 2, '階段二：NFB 電源進線'),
+    ...phase(control, 3, '階段三：控制電路'),
+    ...phase(main, 4, '階段四：主電路'),
+  ];
+}
+
 export function stepsToStandardWires(steps: GuidedStep[]): Wire[] {
   return steps.map((s) => ({
     id: `std-${s.id}`,

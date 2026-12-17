@@ -10,7 +10,7 @@ import {
   WireKind,
   getWireKindMetaForQuestion,
 } from '../data/questionTypes';
-import { DiagnosticItem, getTerminalWireCounts } from '../engine/circuitSimulator';
+import { DiagnosticItem, getTerminalWireCounts, isStepCompleted } from '../engine/circuitSimulator';
 
 interface WiringBoardProps {
   spec: QuestionSpec;
@@ -324,6 +324,14 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
     }
     return set;
   }, [diagnostics]);
+
+  const guidedPending = Boolean(
+    showGuidedHighlight &&
+      guidedStep &&
+      termMap[guidedStep.from] &&
+      termMap[guidedStep.to] &&
+      !isStepCompleted(wires, guidedStep.from, guidedStep.to)
+  );
 
   const selectedTerminal = selectedTerminalId ? termMap[selectedTerminalId] : null;
   const hoveredTerminal = hoveredTerminalId ? termMap[hoveredTerminalId] : null;
@@ -1067,7 +1075,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             })}
 
             {/* Guided Step Target Guide Line */}
-            {showGuidedHighlight && guidedStep && termMap[guidedStep.from] && termMap[guidedStep.to] && (
+            {guidedPending && guidedStep && (
               <g pointerEvents="none">
                 <line
                   x1={termMap[guidedStep.from].x}
@@ -1103,7 +1111,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
               const isSelected = selectedTerminalId === term.id;
               const isHovered = hoveredTerminalId === term.id;
               const isGuidedEndpoint =
-                showGuidedHighlight &&
+                guidedPending &&
                 guidedStep &&
                 (guidedStep.from === term.id || guidedStep.to === term.id);
               const isErrorPin = errorTerminalIds.has(term.id);

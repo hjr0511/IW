@@ -7,6 +7,7 @@ import {
   make3PoleContactorTerminals,
   makeTbBridgeTerminals,
   motorRunLabel,
+  arrangeTeachingOrder,
   publicAsset,
   stepsToStandardWires,
 } from './questionTypes';
@@ -168,7 +169,7 @@ export const Q1_SPEC: QuestionSpec = {
   ],
   devices: q1Devices,
   terminals: q1Terminals,
-  guidedSteps: q1Steps,
+  guidedSteps: arrangeTeachingOrder(q1Steps),
   standardWires: stepsToStandardWires(q1Steps),
   wireCodeRef: [
     { code: 'A / B', section: '主電路', description: 'TB1 (L / N) → NFB 電源進線' },

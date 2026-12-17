@@ -7,6 +7,7 @@ import {
   make8PinRelayTerminals,
   makeTbBridgeTerminals,
   motorRunLabel,
+  arrangeTeachingOrder,
   publicAsset,
   stepsToStandardWires,
 } from './questionTypes';
@@ -168,7 +169,7 @@ export const Q2_SPEC: QuestionSpec = {
     { id: 'COS2:1', deviceId: 'COS2', label: '上', x: 968, y: 474, zone: 'door', role: 'COS2 進線', detail: '接線 4', circuitGroup: 'control' },
     { id: 'COS2:2', deviceId: 'COS2', label: '下', x: 968, y: 506, zone: 'door', role: 'COS2 出線', detail: '切至 ON 時經線 5 啟動 M1R', circuitGroup: 'control' },
   ],
-  guidedSteps: q2Steps,
+  guidedSteps: arrangeTeachingOrder(q2Steps),
   standardWires: stepsToStandardWires(q2Steps),
   wireCodeRef: [
     { code: 'A / B / C', section: '主電路', description: 'NFB1 3P 出線 → M1F、M1R、MC2 上端' },
@@ -512,7 +513,7 @@ export const Q3_SPEC: QuestionSpec = {
     { id: 'PB2:1', deviceId: 'PB2', label: 'b上', x: 1064, y: 466, zone: 'door', role: 'PB2 停止常閉上', detail: '線 6', circuitGroup: 'control' },
     { id: 'PB2:2', deviceId: 'PB2', label: 'b下', x: 1064, y: 498, zone: 'door', role: 'PB2 停止常閉下', detail: '線 7', circuitGroup: 'control' },
   ],
-  guidedSteps: q3Steps,
+  guidedSteps: arrangeTeachingOrder(q3Steps),
   standardWires: stepsToStandardWires(q3Steps),
   wireCodeRef: [
     { code: 'A~I', section: '主電路', description: 'Q1 → KM1 → F1(積熱) → TB2(U,V,W) 空壓機馬達' },
@@ -837,7 +838,7 @@ export const Q4_SPEC: QuestionSpec = {
     { id: 'PL2:1', deviceId: 'PL2', label: '上', x: 1016, y: 286, zone: 'door', role: 'PL2 二號帶燈上', detail: '線 8', circuitGroup: 'control' },
     { id: 'PL2:2', deviceId: 'PL2', label: '下', x: 1016, y: 320, zone: 'door', role: 'PL2 二號帶燈下', detail: '線 9', circuitGroup: 'control' },
   ],
-  guidedSteps: q4Steps,
+  guidedSteps: arrangeTeachingOrder(q4Steps),
   standardWires: stepsToStandardWires(q4Steps),
   wireCodeRef: [
     { code: 'A~I', section: '主電路', description: 'NFB → SSC1 → TH-RY1 → TB1 一號輸送帶' },

@@ -405,7 +405,7 @@ export function diagnoseQuestionWiring(spec: QuestionSpec, wires: Wire[]): Diagn
         id: 'empty',
         severity: 'info',
         title: `尚未開始「${spec.numberLabel}」配線`,
-        detail: '請點擊任兩個螺絲端子建立導線，建議依「接地線 → 主電路 → 控制電路」順序施工。',
+        detail: '請點擊任兩個螺絲端子建立導線，建議依「接地線 → NFB 電源進線 → 控制電路 → 主電路」順序施工。',
       },
     ];
   }
