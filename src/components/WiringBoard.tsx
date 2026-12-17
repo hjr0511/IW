@@ -1133,6 +1133,13 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 (guidedStep.from === term.id || guidedStep.to === term.id);
               const isErrorPin = errorTerminalIds.has(term.id);
               const isLive = Boolean(powerTestMode && simResult?.energizedLiveNodes.has(term.id));
+              const isNeutral = Boolean(
+                powerTestMode && !isLive && simResult?.energizedNeutralNodes.has(term.id)
+              );
+              const isPhaseS = Boolean(
+                powerTestMode && !isLive && !isNeutral && simResult?.energizedPhaseS.has(term.id)
+              );
+              const isEnergized = isLive || isNeutral || isPhaseS;
 
               let padFill = '#FFFFFF';
               let padStroke = '#64748B';
@@ -1143,13 +1150,19 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 padFill = '#FEF3C7';
                 padStroke = '#D97706';
               }
-              if (isLive) {
-                padFill = '#EF4444';
-                padStroke = '#7F1D1D';
-              }
               if (isErrorPin) {
                 padFill = '#FEE2E2';
                 padStroke = '#DC2626';
+              }
+              if (isLive) {
+                padFill = '#EF4444';
+                padStroke = '#7F1D1D';
+              } else if (isNeutral) {
+                padFill = '#2563EB';
+                padStroke = '#1E3A8A';
+              } else if (isPhaseS) {
+                padFill = '#EA580C';
+                padStroke = '#9A3412';
               }
               if (isSelected) {
                 padFill = '#0284C7';
@@ -1159,7 +1172,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 padStroke = spec.accentHex;
               }
 
-              const radius = isSelected || isHovered || isGuidedEndpoint || isLive ? 12 : 9.5;
+              const radius = isSelected || isHovered || isGuidedEndpoint || isEnergized ? 12 : 9.5;
 
               return (
                 <g
@@ -1184,8 +1197,19 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                     />
                   )}
 
-                  {isLive && (
-                    <circle cx={term.x} cy={term.y} r={18} fill="rgba(239, 68, 68, 0.34)" />
+                  {isEnergized && (
+                    <circle
+                      cx={term.x}
+                      cy={term.y}
+                      r={18}
+                      fill={
+                        isLive
+                          ? 'rgba(239, 68, 68, 0.34)'
+                          : isNeutral
+                            ? 'rgba(37, 99, 235, 0.34)'
+                            : 'rgba(234, 88, 12, 0.34)'
+                      }
+                    />
                   )}
 
                   <circle
@@ -1194,7 +1218,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                     r={radius}
                     fill={padFill}
                     stroke={padStroke}
-                    strokeWidth={isSelected || isGuidedEndpoint || isErrorPin || isLive ? 2.6 : 1.6}
+                    strokeWidth={isSelected || isGuidedEndpoint || isErrorPin || isEnergized ? 2.6 : 1.6}
                   />
 
                   <text
@@ -1203,7 +1227,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                     textAnchor="middle"
                     className={`font-mono font-bold select-none ${
                       term.label.length >= 3 ? 'text-[7.5px]' : 'text-[8.5px]'
-                    } ${isSelected || isLive ? 'fill-white' : 'fill-slate-900'}`}
+                    } ${isSelected || isEnergized ? 'fill-white' : 'fill-slate-900'}`}
                   >
                     {term.label}
                   </text>
