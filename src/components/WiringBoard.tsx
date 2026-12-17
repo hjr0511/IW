@@ -198,9 +198,9 @@ function lampLensColor(color?: 'red' | 'amber' | 'green' | 'white', lit?: boolea
     };
   }
   return {
-    fill: lit ? '#FFFBEB' : '#E2E8F0',
-    ring: lit ? '#D97706' : '#94A3B8',
-    glow: 'rgba(251, 191, 36, 0.42)',
+    fill: lit ? '#FACC15' : '#E2E8F0',
+    ring: lit ? '#A16207' : '#94A3B8',
+    glow: 'rgba(250, 204, 21, 0.95)',
   };
 }
 
@@ -461,12 +461,17 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
             width={dev.w}
             height={dev.h}
             rx={6}
-            fill={isLampLit ? '#FFFDF7' : '#FFFFFF'}
+            fill={isLampLit ? (dev.lampColor === 'white' ? '#FEF3C7' : '#FFFDF7') : '#FFFFFF'}
             stroke={isLampLit ? lens.ring : '#64748B'}
             strokeWidth={isLampLit ? 2.4 : 1.6}
           />
           {isLampLit && (
-            <circle cx={lensCx} cy={lensCy} r={lensR + 5} fill={lens.glow} />
+            <circle
+              cx={lensCx}
+              cy={lensCy}
+              r={lensR + (dev.lampColor === 'white' ? 14 : 5)}
+              fill={lens.glow}
+            />
           )}
           <circle
             cx={lensCx}

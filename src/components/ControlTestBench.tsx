@@ -70,7 +70,7 @@ function lampVisual(color: 'red' | 'amber' | 'green' | 'white', lit: boolean) {
     };
   }
   return {
-    lens: lit ? 'bg-amber-50 ring-4 ring-amber-200 border-2 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.55)]' : 'bg-slate-200 border border-slate-300',
+    lens: lit ? 'bg-yellow-300 ring-4 ring-yellow-200 border-2 border-amber-500 shadow-[0_0_18px_rgba(250,204,21,0.95)]' : 'bg-slate-200 border border-slate-300',
     badge: lit ? 'text-amber-800 font-bold' : 'text-slate-400',
   };
 }
