@@ -571,7 +571,45 @@ function loopDisplayNodes(
   paint('R', live);
   paint('T', neutral);
   paint('S', phaseS);
+  // 未動作的線圈、燈、馬達與附載，自己的接點不跟著共同回線變色。
+  // 例如正轉時 MCR 沒有 L→N 回路，A2 雖串在線 16 上仍維持原色。
+  for (const id of inactiveLoadTerminals(spec, shown)) {
+    live.delete(id);
+    neutral.delete(id);
+    phaseS.delete(id);
+  }
   return { live, neutral, phaseS };
+}
+
+function inactiveLoadTerminals(
+  spec: QuestionSpec,
+  shown: Pick<QuestionSimResult, 'coils' | 'lamps' | 'motors' | 'auxLoads'>
+): Set<string> {
+  const hidden = new Set<string>();
+  for (const coil of spec.coilDefs) {
+    if (!shown.coils[coil.id]) {
+      hidden.add(coil.t1);
+      hidden.add(coil.t2);
+    }
+  }
+  for (const lamp of spec.lamps) {
+    if (!shown.lamps[lamp.id]) {
+      hidden.add(lamp.t1);
+      hidden.add(lamp.t2);
+    }
+  }
+  for (const aux of spec.auxLoads) {
+    if (!shown.auxLoads[aux.id]) {
+      for (const terminal of aux.terminals) hidden.add(terminal);
+    }
+  }
+  for (const motor of spec.motors) {
+    const state = shown.motors[motor.id];
+    if (!state || state === 'stopped') {
+      for (const terminal of motor.terminals) hidden.add(terminal);
+    }
+  }
+  return hidden;
 }
 
 export function simulateQuestion(
