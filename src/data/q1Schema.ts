@@ -7,6 +7,7 @@ import {
   make3PoleContactorTerminals,
   makeTbBridgeTerminals,
   motorRunLabel,
+  publicAsset,
   stepsToStandardWires,
 } from './questionTypes';
 
@@ -156,8 +157,8 @@ export const Q1_SPEC: QuestionSpec = {
   shortTitle: '單相正反轉',
   powerSpec: '1Ø 2W AC110V 60Hz',
   accentHex: '#0284C7',
-  schematicImg: '/assets/q1_schematic.png',
-  layoutImg: '/assets/q1_layout.png',
+  schematicImg: publicAsset('assets/q1_schematic.png'),
+  layoutImg: publicAsset('assets/q1_layout.png'),
   tbSplitX: 872,
   powerSources: { mode: '1p', L: 'TB1:L', N: 'TB1:N' },
   peTerminals: ['PE:1', 'PE:2', 'PE:3', 'PE:4'],
