@@ -206,7 +206,7 @@ export const RightInspectorPanel: React.FC<RightInspectorPanelProps> = ({
             );
           })}
         </div>
-        <div className="text-[11px] text-slate-500 truncate">
+        <div className="text-[11px] text-slate-600 leading-snug">
           {getWireKindMetaForQuestion(spec.id, activeWireKind).description}
         </div>
 

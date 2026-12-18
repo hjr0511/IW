@@ -267,7 +267,7 @@ export const WIRE_KIND_META: Record<
     gauge: '3.5mm²',
     color: '#DC2626',
     strokeWidth: 3.8,
-    description: '主電路 R 相 / L 火線導線（3.5mm² 紅色）',
+    description: '主電路 R 相 / L 火線導線（3.5mm² 黑色）',
   },
   'main-n': {
     label: '主電路 S相/中性線 (藍)',
@@ -275,7 +275,7 @@ export const WIRE_KIND_META: Record<
     gauge: '3.5mm²',
     color: '#2563EB',
     strokeWidth: 3.8,
-    description: '主電路 S 相 / N 中性線導線（3.5mm² 藍色）',
+    description: '主電路 S 相 / N 中性線導線（3.5mm² 黑色）',
   },
   'main-load': {
     label: '主電路 T相/負載線 (黑)',
@@ -317,8 +317,8 @@ export function getWireKindMetaForQuestion(questionId: QuestionId, kind: WireKin
     const mainGauge = getMainWireGauge(questionId);
     const strokeWidth = mainGauge === '3.5mm²' ? 3.8 : 3.2;
     const descMap: Record<'main-l' | 'main-n' | 'main-load', string> = {
-      'main-l': `主電路 R 相 / L 火線導線（${mainGauge} 紅色）`,
-      'main-n': `主電路 S 相 / N 中性線導線（${mainGauge} 藍色）`,
+      'main-l': `主電路 R 相 / L 火線導線（${mainGauge} 黑色）`,
+      'main-n': `主電路 S 相 / N 中性線導線（${mainGauge} 黑色）`,
       'main-load': `主電路 T 相與接觸器至馬達/電熱負載線（${mainGauge} 黑色）`,
     };
     return {

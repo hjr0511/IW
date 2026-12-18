@@ -841,7 +841,7 @@ export function diagnoseQuestionWiring(spec: QuestionSpec, wires: Wire[]): Diagn
       id: 'main-color',
       severity: 'warning',
       title: `主電路建議使用 ${mainGauge} 主線線色`,
-      detail: `本題主電路大電流迴路應選用 ${mainGauge} 主線（紅/藍/黑）。`,
+      detail: `本題主電路大電流迴路應選用 ${mainGauge} 黑色主線。圖上以紅、藍、黑區分相別。`,
       wireIds: badMainColor.map((w) => w.id),
     });
   }
