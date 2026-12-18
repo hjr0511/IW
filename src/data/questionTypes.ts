@@ -40,6 +40,8 @@ export interface DeviceBox {
   h: number;
   kind: DeviceStyleKind;
   lampColor?: 'red' | 'amber' | 'green' | 'white';
+  /** 外殼色。同一顆器具共用；燈罩仍用 lampColor。 */
+  tone?: 'sky' | 'green';
   coilId?: string;
   lampId?: string;
   rows?: string[]; // For TB bridge rows a..l
@@ -283,7 +285,7 @@ export const WIRE_KIND_META: Record<
     gauge: '3.5mm²',
     color: '#1E293B',
     strokeWidth: 3.8,
-    description: '主電路 T 相與接觸器至馬達/電熱負載線（3.5mm² 黑色）',
+    description: '主電路 T 相（3.5mm² 黑色）',
   },
   control: {
     label: '控制電路 (琥珀黃)',
@@ -319,7 +321,7 @@ export function getWireKindMetaForQuestion(questionId: QuestionId, kind: WireKin
     const descMap: Record<'main-l' | 'main-n' | 'main-load', string> = {
       'main-l': `主電路 R 相 / L 火線導線（${mainGauge} 黑色）`,
       'main-n': `主電路 S 相 / N 中性線導線（${mainGauge} 黑色）`,
-      'main-load': `主電路 T 相與接觸器至馬達/電熱負載線（${mainGauge} 黑色）`,
+      'main-load': `主電路 T 相（${mainGauge} 黑色）`,
     };
     return {
       ...base,

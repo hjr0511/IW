@@ -46,7 +46,31 @@ interface DevicePalette {
   badgeText: string;
 }
 
-function getDevicePalette(kind: DeviceStyleKind, energized: boolean): DevicePalette {
+const SKY_PALETTE: DevicePalette = {
+  headerBg: '#0369A1',
+  headerText: '#FFFFFF',
+  bodyBg: '#F0F9FF',
+  border: '#0284C7',
+  badgeBg: '#E0F2FE',
+  badgeText: '#0C4A6E',
+};
+
+const GREEN_PALETTE: DevicePalette = {
+  headerBg: '#15803D',
+  headerText: '#FFFFFF',
+  bodyBg: '#F0FDF4',
+  border: '#16A34A',
+  badgeBg: '#DCFCE7',
+  badgeText: '#14532D',
+};
+
+function getDevicePalette(
+  kind: DeviceStyleKind,
+  energized: boolean,
+  tone?: 'sky' | 'green'
+): DevicePalette {
+  if (tone === 'sky') return SKY_PALETTE;
+  if (tone === 'green') return GREEN_PALETTE;
   if (energized) {
     if (kind === 'contactor') {
       return {
@@ -117,14 +141,7 @@ function getDevicePalette(kind: DeviceStyleKind, energized: boolean): DevicePale
         badgeText: '#7C2D12',
       };
     case 'ground':
-      return {
-        headerBg: '#15803D',
-        headerText: '#FFFFFF',
-        bodyBg: '#F0FDF4',
-        border: '#16A34A',
-        badgeBg: '#DCFCE7',
-        badgeText: '#14532D',
-      };
+      return GREEN_PALETTE;
     case 'sensor':
     case 'special':
       return {
@@ -164,14 +181,7 @@ function getDevicePalette(kind: DeviceStyleKind, energized: boolean): DevicePale
       };
     case 'button':
     case 'selector':
-      return {
-        headerBg: '#0369A1',
-        headerText: '#FFFFFF',
-        bodyBg: '#F0F9FF',
-        border: '#0284C7',
-        badgeBg: '#E0F2FE',
-        badgeText: '#0C4A6E',
-      };
+      return SKY_PALETTE;
   }
 }
 
@@ -374,7 +384,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
     const devTerms = termsByDevice[dev.id] ?? [];
     const isEnergized = Boolean(powerTestMode && dev.coilId && simResult?.coils[dev.coilId]);
     const isLampLit = Boolean(powerTestMode && dev.lampId && simResult?.lamps[dev.lampId]);
-    const pal = getDevicePalette(dev.kind, isEnergized);
+    const pal = getDevicePalette(dev.kind, isEnergized, dev.tone);
 
     // 1. TB Bridge: external top cap + rows aligned to exact terminal Y coordinates
     if (dev.kind === 'tb-bridge') {
@@ -446,6 +456,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
     // 2. Pilot Lamp: external colored top tab + screws cleanly on left + vivid glowing lens cleanly on right
     if (dev.kind === 'lamp') {
       const lens = lampLensColor(dev.lampColor, isLampLit);
+      const sharedHousing = Boolean(dev.tone);
       const maxTermRight = devTerms.length > 0 ? Math.max(...devTerms.map((t) => t.x)) + 12 : dev.x + 32;
       const rightSpace = dev.x + dev.w - maxTermRight;
       const lensR = Math.max(7, Math.min(12, rightSpace / 2 - 3));
@@ -454,16 +465,24 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
 
       return (
         <g key={dev.id}>
-          {renderTopTab(dev, lens.ring, '#FFFFFF', dev.label, 17)}
+          {renderTopTab(dev, sharedHousing ? pal.headerBg : lens.ring, '#FFFFFF', dev.label, 17)}
           <rect
             x={dev.x}
             y={dev.y}
             width={dev.w}
             height={dev.h}
             rx={6}
-            fill={isLampLit ? (dev.lampColor === 'white' ? '#FEF3C7' : '#FFFDF7') : '#FFFFFF'}
-            stroke={isLampLit ? lens.ring : '#64748B'}
-            strokeWidth={isLampLit ? 2.4 : 1.6}
+            fill={
+              sharedHousing
+                ? pal.bodyBg
+                : isLampLit
+                  ? dev.lampColor === 'white'
+                    ? '#FEF3C7'
+                    : '#FFFDF7'
+                  : '#FFFFFF'
+            }
+            stroke={sharedHousing ? pal.border : isLampLit ? lens.ring : '#64748B'}
+            strokeWidth={sharedHousing ? 1.6 : isLampLit ? 2.4 : 1.6}
           />
           {isLampLit && (
             <circle

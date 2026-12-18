@@ -29,10 +29,10 @@ const q1Devices: DeviceBox[] = [
   { id: 'TB', label: 'TB', subtitle: '箱門端子台', x: 828, y: 374, w: 88, h: 288, kind: 'tb-bridge', rows: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] },
   { id: 'PL1', label: 'PL1', subtitle: '正轉 紅', x: 946, y: 278, w: 78, h: 70, kind: 'lamp', lampColor: 'red', lampId: 'PL1' },
   { id: 'PL2', label: 'PL2', subtitle: '反轉 黃', x: 1050, y: 278, w: 78, h: 70, kind: 'lamp', lampColor: 'amber', lampId: 'PL2' },
-  { id: 'PL3', label: 'PL3', subtitle: '急停 紅', x: 946, y: 374, w: 78, h: 70, kind: 'lamp', lampColor: 'red', lampId: 'PL3' },
-  { id: 'EMS-a', label: 'EMS(a)', subtitle: '急停常開', x: 946, y: 472, w: 78, h: 70, kind: 'button' },
-  { id: 'EMS-b', label: 'EMS(b)', subtitle: '急停常閉', x: 946, y: 568, w: 78, h: 70, kind: 'button' },
-  { id: 'PB1', label: 'PB1(b)', subtitle: '正反轉切換', x: 1050, y: 472, w: 78, h: 70, kind: 'button' },
+  { id: 'PL3', label: 'PL3', subtitle: '急停 紅', x: 946, y: 374, w: 78, h: 70, kind: 'lamp', lampColor: 'red', lampId: 'PL3', tone: 'sky' },
+  { id: 'EMS-a', label: 'EMS(a)', subtitle: '急停常開', x: 946, y: 472, w: 78, h: 70, kind: 'button', tone: 'sky' },
+  { id: 'EMS-b', label: 'EMS(b)', subtitle: '急停常閉', x: 946, y: 568, w: 78, h: 70, kind: 'button', tone: 'sky' },
+  { id: 'PB1', label: 'PB1(b)', subtitle: '正反轉切換', x: 1050, y: 472, w: 78, h: 70, kind: 'button', tone: 'green' },
 ];
 
 const q1Terminals: TerminalDef[] = [
