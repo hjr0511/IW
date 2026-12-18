@@ -1,5 +1,6 @@
 import {
   CoilStateMap,
+  DeviceBox,
   FunctionalTestCase,
   MotorRunState,
   QuestionSimResult,
@@ -578,7 +579,127 @@ function loopDisplayNodes(
     neutral.delete(id);
     phaseS.delete(id);
   }
+  // 沒有閉合的接點，螺絲即使串在其他回路的導線上也不變色。
+  // 例如 KM1 未吸合時，13-14 開路，13 雖串在線 3 上仍維持原色。
+  for (const id of openContactTerminals(spec, adj)) {
+    live.delete(id);
+    neutral.delete(id);
+    phaseS.delete(id);
+  }
+  // 接點已閉合時，兩端電位相同。回路只經過其中一端時，另一端螺絲也要變色。
+  // 例如第五題手動走一號機時，電流從 MR 4 號經過，共用端 1 仍與 4 號導通。
+  shareClosedContactColor(spec, adj, live, neutral, phaseS);
   return { live, neutral, phaseS };
+}
+
+const CONTACT_PAIRS_BY_KIND: Partial<Record<DeviceBox['kind'], ReadonlyArray<readonly [string, string]>>> = {
+  contactor: [
+    ['13', '14'],
+    ['21', '22'],
+    ['31', '32'],
+    ['43', '44'],
+    ['53', '54'],
+    ['55', '56'],
+    ['57', '58'],
+    ['65', '66'],
+    ['67', '68'],
+    ['83', '84'],
+  ],
+  relay: [
+    ['1', '3'],
+    ['1', '4'],
+    ['8', '5'],
+    ['8', '6'],
+    ['6', '5'],
+    ['6', '7'],
+    ['11', '8'],
+    ['11', '9'],
+  ],
+  overload: [
+    ['95', '96'],
+    ['97', '98'],
+  ],
+};
+
+function contactMates(spec: QuestionSpec): Map<string, string[]> {
+  const kindByDevice = new Map(spec.devices.map((device) => [device.id, device.kind]));
+  const terminalsByDevice = new Map<string, Set<string>>();
+  for (const terminal of spec.terminals) {
+    const ids = terminalsByDevice.get(terminal.deviceId) ?? new Set<string>();
+    ids.add(terminal.id);
+    terminalsByDevice.set(terminal.deviceId, ids);
+  }
+
+  const coilPins = new Set<string>();
+  for (const coil of spec.coilDefs) {
+    coilPins.add(coil.t1);
+    coilPins.add(coil.t2);
+  }
+
+  const labelByDevice = new Map<string, Map<string, string>>();
+  for (const terminal of spec.terminals) {
+    const labels = labelByDevice.get(terminal.deviceId) ?? new Map<string, string>();
+    labels.set(terminal.label, terminal.id);
+    labelByDevice.set(terminal.deviceId, labels);
+  }
+
+  const mates = new Map<string, string[]>();
+  for (const [deviceId, ids] of terminalsByDevice) {
+    const pairs = CONTACT_PAIRS_BY_KIND[kindByDevice.get(deviceId) ?? 'breaker'];
+    const labels = labelByDevice.get(deviceId);
+    if (!pairs || !labels) continue;
+    for (const [a, b] of pairs) {
+      const idA = labels.get(a);
+      const idB = labels.get(b);
+      if (!idA || !idB || !ids.has(idA) || !ids.has(idB)) continue;
+      // 8 腳電驛的 7 是線圈，11 腳電驛的 7 才是常開接點。線圈腳不列入接點。
+      if (coilPins.has(idA) || coilPins.has(idB)) continue;
+      const matesA = mates.get(idA) ?? [];
+      matesA.push(idB);
+      mates.set(idA, matesA);
+      const matesB = mates.get(idB) ?? [];
+      matesB.push(idA);
+      mates.set(idB, matesB);
+    }
+  }
+  return mates;
+}
+
+function openContactTerminals(spec: QuestionSpec, adj: Map<string, Set<string>>): Set<string> {
+  const hidden = new Set<string>();
+  for (const [id, matesOf] of contactMates(spec)) {
+    const closed = matesOf.some((mate) => adj.get(id)?.has(mate));
+    if (!closed) hidden.add(id);
+  }
+  return hidden;
+}
+
+function shareClosedContactColor(
+  spec: QuestionSpec,
+  adj: Map<string, Set<string>>,
+  live: Set<string>,
+  neutral: Set<string>,
+  phaseS: Set<string>,
+): void {
+  const bucketOf = (id: string): Set<string> | null => {
+    if (live.has(id)) return live;
+    if (phaseS.has(id)) return phaseS;
+    if (neutral.has(id)) return neutral;
+    return null;
+  };
+  const seen = new Set<string>();
+  for (const [id, matesOf] of contactMates(spec)) {
+    for (const mate of matesOf) {
+      const key = id < mate ? `${id}|${mate}` : `${mate}|${id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!adj.get(id)?.has(mate)) continue;
+      const bucketA = bucketOf(id);
+      const bucketB = bucketOf(mate);
+      if (bucketA && !bucketB) bucketA.add(mate);
+      else if (bucketB && !bucketA) bucketB.add(id);
+    }
+  }
 }
 
 function inactiveLoadTerminals(
