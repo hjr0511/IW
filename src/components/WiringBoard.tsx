@@ -264,6 +264,13 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
     [spec.terminals]
   );
 
+  const terminalFace = (id: string) => {
+    const terminal = termMap[id];
+    if (!terminal) return id;
+    const device = spec.devices.find((item) => item.id === terminal.deviceId);
+    return `${device?.label ?? terminal.deviceId} ${terminal.label}`;
+  };
+
   const termsByDevice = useMemo(() => {
     const map: Record<string, TerminalDef[]> = {};
     for (const t of spec.terminals) {
@@ -843,13 +850,13 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 className="w-2.5 h-2.5 rounded-full inline-block ring-2 ring-sky-200"
                 style={{ backgroundColor: getWireKindMetaForQuestion(spec.id, activeWireKind).color }}
               />
-              已選取起點：<code className="font-mono font-bold text-slate-900">{selectedTerminal.id}</code>
+              已選取起點：<code className="font-mono font-bold text-slate-900">{terminalFace(selectedTerminal.id)}</code>
               <span className="text-slate-500 font-normal">({selectedTerminal.role})</span>
               <span className="text-sky-700">→ 請點擊目標端子（按 Esc 取消）</span>
             </span>
           ) : hoveredTerminal ? (
             <span className="flex items-center gap-2 truncate">
-              <code className="font-mono font-bold text-slate-900">{hoveredTerminal.id}</code>
+              <code className="font-mono font-bold text-slate-900">{terminalFace(hoveredTerminal.id)}</code>
               <span className="text-slate-400">·</span>
               <span className="font-semibold text-slate-800">{hoveredTerminal.role}</span>
               <span className="text-slate-400">·</span>
@@ -862,7 +869,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 style={{ backgroundColor: getWireKindMetaForQuestion(spec.id, hoveredWire.kind).color }}
               />
               <span className="font-mono font-semibold text-slate-900">
-                {hoveredWire.from} ↔ {hoveredWire.to}
+                {terminalFace(hoveredWire.from)} ↔ {terminalFace(hoveredWire.to)}
               </span>
               <span className="text-slate-400">·</span>
               <span className="text-slate-600">
