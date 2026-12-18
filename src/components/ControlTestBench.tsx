@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BellRing,
@@ -20,6 +20,7 @@ import {
   SimInputState,
   motorRunLabel,
 } from '../data/questionTypes';
+import { playContactorClick, primeBuzzerAudio, setBuzzerTone } from '../engine/buzzerTone';
 
 interface ControlTestBenchProps {
   spec: QuestionSpec;
@@ -135,13 +136,62 @@ export const ControlTestBench: React.FC<ControlTestBenchProps> = ({
   functionalTests,
 }) => {
   const passedCount = functionalTests.filter((t) => t.passed).length;
+  const buzzerOn = spec.auxLoads.some(
+    (aux) => aux.kind === 'buzzer' && Boolean(simResult.auxLoads[aux.id])
+  );
+  const [buzzerHeard, setBuzzerHeard] = useState(false);
+  const [mcClicks, setMcClicks] = useState(0);
+  const prevContactor = useRef<{ specId: string; coils: Record<string, boolean> } | null>(null);
+
+  useEffect(() => {
+    const prime = () => primeBuzzerAudio();
+    window.addEventListener('pointerdown', prime);
+    return () => window.removeEventListener('pointerdown', prime);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void setBuzzerTone(buzzerOn).then((running) => {
+      if (!cancelled) setBuzzerHeard(running);
+    });
+    return () => {
+      cancelled = true;
+      void setBuzzerTone(false);
+    };
+  }, [buzzerOn]);
+
+  useEffect(() => {
+    const ids = spec.devices
+      .filter((device) => device.kind === 'contactor' && device.coilId)
+      .map((device) => device.coilId as string);
+    const coils: Record<string, boolean> = {};
+    for (const id of ids) coils[id] = Boolean(simResult.coils[id]);
+    const prev = prevContactor.current;
+    prevContactor.current = { specId: spec.id, coils };
+    if (!prev || prev.specId !== spec.id) return;
+
+    let delay = 0;
+    let played = 0;
+    for (const id of ids) {
+      if (Boolean(prev.coils[id]) === coils[id]) continue;
+      const pullIn = coils[id];
+      window.setTimeout(() => playContactorClick(pullIn), delay);
+      delay += 50;
+      played += 1;
+    }
+    if (played > 0) setMcClicks((count) => count + played);
+  }, [spec, simResult.coils]);
 
   const setField = (key: string, val: boolean | string) => {
+    primeBuzzerAudio();
     onInputChange({ ...inputs, [key]: val });
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#F1F5F9] overflow-y-auto p-4 space-y-4">
+    <div
+      className="flex flex-col h-full bg-[#F1F5F9] overflow-y-auto p-4 space-y-4"
+      data-mc-clicks={mcClicks}
+    >
       {/* Short Circuit Alarm Banner */}
       {simResult.shortCircuit && (
         <div className="flex items-start gap-3 p-3.5 rounded-lg bg-rose-600 text-white shadow-sm">
@@ -231,6 +281,7 @@ export const ControlTestBench: React.FC<ControlTestBenchProps> = ({
                 return (
                   <div
                     key={aux.id}
+                    data-buzzer-sound={aux.kind === 'buzzer' ? (buzzerHeard ? 'on' : 'off') : undefined}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-xs ${
                       active
                         ? aux.kind === 'heater'
@@ -244,7 +295,15 @@ export const ControlTestBench: React.FC<ControlTestBenchProps> = ({
                     <Icon className="w-4 h-4 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="font-bold truncate">{aux.name}</div>
-                      <div className="text-[11px]">{active ? '動作中 / 供電中' : '待機 / 斷電'}</div>
+                      <div className="text-[11px]">
+                        {aux.kind === 'buzzer'
+                          ? active
+                            ? '鳴叫中'
+                            : '靜音'
+                          : active
+                            ? '動作中 / 供電中'
+                            : '待機 / 斷電'}
+                      </div>
                     </div>
                   </div>
                 );
