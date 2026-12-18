@@ -1,5 +1,6 @@
 import {
   CoilStateMap,
+  DeviceBox,
   FunctionalTestCase,
   MotorRunState,
   QuestionSimResult,
@@ -578,7 +579,94 @@ function loopDisplayNodes(
     neutral.delete(id);
     phaseS.delete(id);
   }
+  // 接點螺絲要電流從這一腳走進、從對腳走出才變色。
+  // 只是並接在同一條線上、接點本身沒有導通的螺絲維持原色。
+  for (const id of shuntContactTerminals(spec, adj, live, neutral, phaseS)) {
+    live.delete(id);
+    neutral.delete(id);
+    phaseS.delete(id);
+  }
   return { live, neutral, phaseS };
+}
+
+const CONTACT_PAIRS_BY_KIND: Partial<Record<DeviceBox['kind'], ReadonlyArray<readonly [string, string]>>> = {
+  contactor: [
+    ['13', '14'],
+    ['21', '22'],
+    ['31', '32'],
+    ['43', '44'],
+    ['53', '54'],
+    ['55', '56'],
+    ['57', '58'],
+    ['65', '66'],
+    ['67', '68'],
+    ['83', '84'],
+  ],
+  relay: [
+    ['1', '3'],
+    ['1', '4'],
+    ['8', '5'],
+    ['8', '6'],
+    ['6', '5'],
+    ['6', '7'],
+    ['11', '8'],
+    ['11', '9'],
+  ],
+  overload: [
+    ['95', '96'],
+    ['97', '98'],
+  ],
+};
+
+function contactMates(spec: QuestionSpec): Map<string, string[]> {
+  const kindByDevice = new Map(spec.devices.map((device) => [device.id, device.kind]));
+  const labelsByDevice = new Map<string, Map<string, string>>();
+  for (const terminal of spec.terminals) {
+    const labels = labelsByDevice.get(terminal.deviceId) ?? new Map<string, string>();
+    labels.set(terminal.label, terminal.id);
+    labelsByDevice.set(terminal.deviceId, labels);
+  }
+  const coilPins = new Set<string>();
+  for (const coil of spec.coilDefs) {
+    coilPins.add(coil.t1);
+    coilPins.add(coil.t2);
+  }
+
+  const mates = new Map<string, string[]>();
+  for (const [deviceId, labels] of labelsByDevice) {
+    const pairs = CONTACT_PAIRS_BY_KIND[kindByDevice.get(deviceId) ?? 'breaker'];
+    if (!pairs) continue;
+    for (const [a, b] of pairs) {
+      const idA = labels.get(a);
+      const idB = labels.get(b);
+      if (!idA || !idB) continue;
+      if (coilPins.has(idA) || coilPins.has(idB)) continue;
+      const matesA = mates.get(idA) ?? [];
+      matesA.push(idB);
+      mates.set(idA, matesA);
+      const matesB = mates.get(idB) ?? [];
+      matesB.push(idA);
+      mates.set(idB, matesB);
+    }
+  }
+  return mates;
+}
+
+function shuntContactTerminals(
+  spec: QuestionSpec,
+  adj: Map<string, Set<string>>,
+  live: Set<string>,
+  neutral: Set<string>,
+  phaseS: Set<string>,
+): Set<string> {
+  const colored = new Set<string>([...live, ...neutral, ...phaseS]);
+  const hidden = new Set<string>();
+  for (const [id, matesOf] of contactMates(spec)) {
+    if (!colored.has(id)) continue;
+    const conducting = matesOf.some((mate) => adj.get(id)?.has(mate) && colored.has(mate));
+    if (!conducting) hidden.add(id);
+  }
+  return hidden;
 }
 
 function inactiveLoadTerminals(
