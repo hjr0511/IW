@@ -70,7 +70,7 @@ export function primeBuzzerAudio() {
   if (ctx && ctx.state === 'suspended') void ctx.resume();
 }
 
-/** 過載蜂鳴器通電時發出間歇方波。回傳這次呼叫結束後是否正在鳴叫。 */
+/** 電磁式蜂鳴器：通電期間持續低頻蜂鳴，不是高音間歇嗶聲。 */
 export function setBuzzerTone(on: boolean): Promise<boolean> {
   const mine = ++token;
   if (!on) {
@@ -85,37 +85,53 @@ export function setBuzzerTone(on: boolean): Promise<boolean> {
     if (mine !== token) return stopNodes !== null;
     if (stopNodes) return true;
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const pulse = ctx.createOscillator();
-    const pulseGain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.value = 2400;
-    gain.gain.value = 0.012;
-    pulse.type = 'square';
-    pulse.frequency.value = 4;
-    pulseGain.gain.value = 0.012;
-    pulse.connect(pulseGain);
-    pulseGain.connect(gain.gain);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    pulse.start();
+    const voice = ctx.createOscillator();
+    const overtone = ctx.createOscillator();
+    const flutter = ctx.createOscillator();
+    const flutterGain = ctx.createGain();
+    const mix = ctx.createGain();
+    const overtoneGain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+
+    voice.type = 'square';
+    voice.frequency.value = 480;
+    overtone.type = 'square';
+    overtone.frequency.value = 960;
+    overtoneGain.gain.value = 0.22;
+    flutter.type = 'sine';
+    flutter.frequency.value = 32;
+    flutterGain.gain.value = 18;
+    mix.gain.value = 0.05;
+    filter.type = 'lowpass';
+    filter.frequency.value = 1400;
+    filter.Q.value = 0.6;
+
+    flutter.connect(flutterGain);
+    flutterGain.connect(voice.frequency);
+    voice.connect(mix);
+    overtone.connect(overtoneGain);
+    overtoneGain.connect(mix);
+    mix.connect(filter);
+    filter.connect(ctx.destination);
+
+    voice.start();
+    overtone.start();
+    flutter.start();
     stopNodes = () => {
-      try {
-        osc.stop();
-      } catch {
-        /* 已停止 */
+      for (const node of [voice, overtone, flutter]) {
+        try {
+          node.stop();
+        } catch {
+          /* 已停止 */
+        }
       }
-      try {
-        pulse.stop();
-      } catch {
-        /* 已停止 */
-      }
-      osc.disconnect();
-      pulse.disconnect();
-      pulseGain.disconnect();
-      gain.disconnect();
+      voice.disconnect();
+      overtone.disconnect();
+      flutter.disconnect();
+      flutterGain.disconnect();
+      overtoneGain.disconnect();
+      mix.disconnect();
+      filter.disconnect();
     };
     return true;
   };
