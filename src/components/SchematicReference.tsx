@@ -1,6 +1,21 @@
 import React, { useState } from 'react';
-import { BookOpen, FileText, LayoutGrid, ZoomIn, ZoomOut } from 'lucide-react';
+import { BookOpen, Download, FileText, LayoutGrid, ZoomIn, ZoomOut } from 'lucide-react';
 import { QuestionSpec, getMainWireGauge } from '../data/questionTypes';
+
+async function downloadSchematic(spec: QuestionSpec) {
+  const pdfUrl = spec.schematicImg.replace(/\.png$/i, '.pdf');
+  const response = await fetch(pdfUrl);
+  if (!response.ok) throw new Error('schematic download failed');
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${spec.numberLabel}_動作電路圖.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
 
 interface SchematicReferenceProps {
   spec: QuestionSpec;
@@ -57,6 +72,19 @@ export const SchematicReference: React.FC<SchematicReferenceProps> = ({ spec }) 
 
         {tab !== 'cheatsheet' && (
           <div className="flex items-center gap-2">
+            {tab === 'schematic' && (
+              <button
+                type="button"
+                onClick={() => {
+                  void downloadSchematic(spec);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
+                title="下載動作電路圖 PDF"
+              >
+                <Download className="w-3.5 h-3.5" />
+                下載
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))}
