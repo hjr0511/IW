@@ -45,6 +45,8 @@ export interface DeviceBox {
   coilId?: string;
   lampId?: string;
   rows?: string[]; // For TB bridge rows a..l
+  /** 第六、七題接觸器：線圈 A1 在右上、A2 在右下，銘牌放在中間空位。 */
+  face?: 'side-coil';
 }
 
 export interface TerminalDef {
@@ -461,6 +463,93 @@ export function make3PoleContactorTerminals(
     );
   }
   return base;
+}
+
+/**
+ * 第六、七題配置圖的接觸器面：
+ * 上排主接點，A1 在右上，A2 在右下，下排主接點。
+ * 主接點標示仍用 L1–L3 / T1–T3。
+ */
+export function makeExamContactorTerminals(
+  deviceId: string,
+  originX: number,
+  originY: number,
+  desc: string,
+  extraAux?: 'no5354' | 'timer-yd',
+): TerminalDef[] {
+  const pin = (
+    label: string,
+    x: number,
+    y: number,
+    role: string,
+    detail: string,
+    circuitGroup: 'main' | 'control',
+  ): TerminalDef => ({
+    id: `${deviceId}:${label}`,
+    deviceId,
+    label,
+    x: originX + x,
+    y: originY + y,
+    zone: 'panel',
+    role,
+    detail,
+    circuitGroup,
+  });
+
+  if (extraAux === 'timer-yd') {
+    return [
+      pin('L1', 58, 24, '主接點 1(R)', `${desc} 主接點第1極上端`, 'main'),
+      pin('L2', 106, 24, '主接點 3(S)', `${desc} 主接點第2極上端`, 'main'),
+      pin('L3', 154, 24, '主接點 5(T)', `${desc} 主接點第3極上端`, 'main'),
+      pin('55', 24, 62, '限時 NC (55)', `${desc} 限時常閉 55-56（Y 起動切斷用）`, 'control'),
+      pin('13', 58, 62, '輔助 NO (13)', `${desc} 常開輔助接點 13-14`, 'control'),
+      pin('21', 106, 62, '輔助 NC (21)', `${desc} 常閉輔助接點 21-22`, 'control'),
+      pin('A1', 182, 62, '線圈 A1', `${desc} 線圈 A1`, 'control'),
+      pin('67', 182, 100, '限時 NO (67)', `${desc} 限時常開 67-68（△ 切換投入用）`, 'control'),
+      pin('56', 24, 188, '限時 NC (56)', `${desc} 限時常閉 55-56（Y 起動切斷用）`, 'control'),
+      pin('68', 182, 188, '限時 NO (68)', `${desc} 限時常開 67-68（△ 切換投入用）`, 'control'),
+      pin('14', 58, 226, '輔助 NO (14)', `${desc} 常開輔助接點 13-14`, 'control'),
+      pin('22', 106, 226, '輔助 NC (22)', `${desc} 常閉輔助接點 21-22`, 'control'),
+      pin('A2', 182, 226, '線圈 A2', `${desc} 線圈 A2`, 'control'),
+      pin('T1', 58, 258, '主接點 2(U)', `${desc} 主接點第1極下端`, 'main'),
+      pin('T2', 106, 258, '主接點 4(V)', `${desc} 主接點第2極下端`, 'main'),
+      pin('T3', 154, 258, '主接點 6(W)', `${desc} 主接點第3極下端`, 'main'),
+    ];
+  }
+
+  if (extraAux === 'no5354') {
+    return [
+      pin('L1', 36, 24, '主接點 1(R)', `${desc} 主接點第1極上端`, 'main'),
+      pin('L2', 88, 24, '主接點 3(S)', `${desc} 主接點第2極上端`, 'main'),
+      pin('L3', 140, 24, '主接點 5(T)', `${desc} 主接點第3極上端`, 'main'),
+      pin('13', 56, 60, '輔助 NO (13)', `${desc} 常開輔助接點 13-14`, 'control'),
+      pin('21', 108, 60, '輔助 NC (21)', `${desc} 常閉輔助接點 21-22`, 'control'),
+      pin('A1', 164, 60, '線圈 A1', `${desc} 線圈 A1`, 'control'),
+      pin('53', 56, 96, '輔助 NO (53)', `${desc} 第2組常開接點 53-54（供指示燈）`, 'control'),
+      pin('54', 56, 176, '輔助 NO (54)', `${desc} 第2組常開接點 53-54（供指示燈）`, 'control'),
+      pin('14', 56, 212, '輔助 NO (14)', `${desc} 常開輔助接點 13-14`, 'control'),
+      pin('22', 108, 212, '輔助 NC (22)', `${desc} 常閉輔助接點 21-22`, 'control'),
+      pin('A2', 164, 212, '線圈 A2', `${desc} 線圈 A2`, 'control'),
+      pin('T1', 36, 246, '主接點 2(U)', `${desc} 主接點第1極下端`, 'main'),
+      pin('T2', 88, 246, '主接點 4(V)', `${desc} 主接點第2極下端`, 'main'),
+      pin('T3', 140, 246, '主接點 6(W)', `${desc} 主接點第3極下端`, 'main'),
+    ];
+  }
+
+  return [
+    pin('L1', 32, 24, '主接點 1(R)', `${desc} 主接點第1極上端`, 'main'),
+    pin('L2', 80, 24, '主接點 3(S)', `${desc} 主接點第2極上端`, 'main'),
+    pin('L3', 128, 24, '主接點 5(T)', `${desc} 主接點第3極上端`, 'main'),
+    pin('13', 52, 64, '輔助 NO (13)', `${desc} 常開輔助接點 13-14`, 'control'),
+    pin('21', 100, 64, '輔助 NC (21)', `${desc} 常閉輔助接點 21-22`, 'control'),
+    pin('A1', 148, 64, '線圈 A1', `${desc} 線圈 A1`, 'control'),
+    pin('14', 52, 168, '輔助 NO (14)', `${desc} 常開輔助接點 13-14`, 'control'),
+    pin('22', 100, 168, '輔助 NC (22)', `${desc} 常閉輔助接點 21-22`, 'control'),
+    pin('A2', 148, 168, '線圈 A2', `${desc} 線圈 A2`, 'control'),
+    pin('T1', 32, 206, '主接點 2(U)', `${desc} 主接點第1極下端`, 'main'),
+    pin('T2', 80, 206, '主接點 4(V)', `${desc} 主接點第2極下端`, 'main'),
+    pin('T3', 128, 206, '主接點 6(W)', `${desc} 主接點第3極下端`, 'main'),
+  ];
 }
 
 export function makeTbBridgeTerminals(

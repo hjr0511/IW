@@ -519,10 +519,11 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
 
     // 3. Contactor: nameplate strictly in left main-pole open middle zone (never touches right aux pins 13/21/22/14/53/54)
     if (dev.kind === 'contactor') {
-      const plateX = dev.x + 8;
-      const plateW = Math.min(104, dev.w - 38);
-      const plateY = dev.y + 78;
-      const plateH = 50;
+      const sideCoil = dev.face === 'side-coil';
+      const plateH = sideCoil ? 42 : 50;
+      const plateW = sideCoil ? Math.min(118, dev.w - 78) : Math.min(104, dev.w - 38);
+      const plateX = sideCoil ? dev.x + (dev.w - plateW) / 2 : dev.x + 8;
+      const plateY = sideCoil ? dev.y + dev.h / 2 - plateH / 2 : dev.y + 78;
       return (
         <g key={dev.id}>
           <rect
@@ -553,7 +554,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
           />
           <text
             x={plateX + plateW / 2}
-            y={plateY + 22}
+            y={plateY + (sideCoil ? 18 : 22)}
             textAnchor="middle"
             fill={pal.headerText}
             className="text-[13px] font-bold tracking-wide select-none"
@@ -563,7 +564,7 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
           {dev.subtitle && (
             <text
               x={plateX + plateW / 2}
-              y={plateY + 38}
+              y={plateY + (sideCoil ? 33 : 38)}
               textAnchor="middle"
               fill="rgba(255,255,255,0.9)"
               className="text-[9.5px] font-medium select-none"
