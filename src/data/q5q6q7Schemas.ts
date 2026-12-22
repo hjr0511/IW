@@ -713,7 +713,7 @@ export const Q7_SPEC: QuestionSpec = {
   ],
   devices: [
     { id: 'TB1', label: 'TB1', subtitle: '3Ø 電源', x: 102, y: 40, w: 120, h: 48, kind: 'terminal' },
-    { id: 'Q1', label: 'Q1', subtitle: '馬達保護開關(含輔)', x: 34, y: 126, w: 172, h: 128, kind: 'breaker' },
+    { id: 'Q1', label: 'Q1', subtitle: '馬達保護開關(含輔)', x: 60, y: 126, w: 140, h: 128, kind: 'breaker' },
     { id: 'Q2', label: 'Q2', subtitle: '2P 控制開關', x: 248, y: 126, w: 84, h: 128, kind: 'breaker' },
     { id: 'KM1', label: 'KM1', subtitle: '正轉接觸器', x: 348, y: 112, w: 196, h: 268, kind: 'contactor', coilId: 'KM1', face: 'side-coil' },
     { id: 'KM2', label: 'KM2', subtitle: '反轉接觸器', x: 560, y: 112, w: 196, h: 268, kind: 'contactor', coilId: 'KM2', face: 'side-coil' },
@@ -735,10 +735,10 @@ export const Q7_SPEC: QuestionSpec = {
     { id: 'TB1:S', deviceId: 'TB1', label: 'S', x: 162, y: 66, zone: 'panel', role: '電源 S', detail: '3Ø 220V S 相', circuitGroup: 'main' },
     { id: 'TB1:T', deviceId: 'TB1', label: 'T', x: 200, y: 66, zone: 'panel', role: '電源 T', detail: '3Ø 220V T 相', circuitGroup: 'main' },
     // Q1 main + aux (53/54, 97/98)
-    { id: 'Q1:53', deviceId: 'Q1', label: '53', x: 54, y: 150, zone: 'panel', role: 'Q1 連動NO 53', detail: 'Q1 ON 時閉合 53-54 (線 10)', circuitGroup: 'control' },
-    { id: 'Q1:54', deviceId: 'Q1', label: '54', x: 54, y: 232, zone: 'panel', role: 'Q1 連動NO 54', detail: '接線 13', circuitGroup: 'control' },
-    { id: 'Q1:97', deviceId: 'Q1', label: '97', x: 54, y: 178, zone: 'panel', role: 'Q1 跳脫NO 97', detail: 'Q1 過載跳脫時閉合 97-98 (線 2)', circuitGroup: 'control' },
-    { id: 'Q1:98', deviceId: 'Q1', label: '98', x: 54, y: 206, zone: 'panel', role: 'Q1 跳脫NO 98', detail: '線 3 點亮 YL 黃燈', circuitGroup: 'control' },
+    { id: 'Q1:53', deviceId: 'Q1', label: '53', x: 78, y: 150, zone: 'panel', role: 'Q1 連動NO 53', detail: 'Q1 ON 時閉合 53-54 (線 10)', circuitGroup: 'control' },
+    { id: 'Q1:54', deviceId: 'Q1', label: '54', x: 78, y: 232, zone: 'panel', role: 'Q1 連動NO 54', detail: '接線 13', circuitGroup: 'control' },
+    { id: 'Q1:97', deviceId: 'Q1', label: '97', x: 78, y: 178, zone: 'panel', role: 'Q1 跳脫NO 97', detail: 'Q1 過載跳脫時閉合 97-98 (線 2)', circuitGroup: 'control' },
+    { id: 'Q1:98', deviceId: 'Q1', label: '98', x: 78, y: 206, zone: 'panel', role: 'Q1 跳脫NO 98', detail: '線 3 點亮 YL 黃燈', circuitGroup: 'control' },
     { id: 'Q1:L1', deviceId: 'Q1', label: 'R上', x: 114, y: 150, zone: 'panel', role: 'Q1 R上', detail: '主電源 R 進線', circuitGroup: 'main' },
     { id: 'Q1:L2', deviceId: 'Q1', label: 'S上', x: 148, y: 150, zone: 'panel', role: 'Q1 S上', detail: '主電源 S 進線', circuitGroup: 'main' },
     { id: 'Q1:L3', deviceId: 'Q1', label: 'T上', x: 182, y: 150, zone: 'panel', role: 'Q1 T上', detail: '主電源 T 進線', circuitGroup: 'main' },
