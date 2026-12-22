@@ -597,6 +597,7 @@ const CONTACT_PAIRS_BY_KIND: Partial<Record<DeviceBox['kind'], ReadonlyArray<rea
     ['43', '44'],
     ['53', '54'],
     ['55', '56'],
+    ['61', '62'],
     ['57', '58'],
     ['65', '66'],
     ['67', '68'],

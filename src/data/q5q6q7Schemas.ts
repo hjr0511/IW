@@ -849,6 +849,7 @@ export const Q7_SPEC: QuestionSpec = {
         add(`${mc}:53`, `${mc}:54`);
       } else {
         add(`${mc}:21`, `${mc}:22`);
+        add(`${mc}:61`, `${mc}:62`);
       }
     }
   },
