@@ -506,10 +506,22 @@ function loopDisplayNodes(
     targets[phaseB].add(b);
   };
 
-  // 螺絲只在電流走到已激磁的線圈，或正在運轉的馬達繞組時變色。
-  // 指示燈、蜂鳴器、電熱器、計時器自己的回路不讓螺絲變色。
+  // 螺絲在電流走到已激磁的線圈、亮著的燈、動作中的負載，或正在運轉的馬達繞組時變色。
   for (const coil of spec.coilDefs) {
     if (shown.coils[coil.id]) consider(coil.t1, coil.t2);
+  }
+  for (const lamp of spec.lamps) {
+    if (shown.lamps[lamp.id]) consider(lamp.t1, lamp.t2);
+  }
+  for (const aux of spec.auxLoads) {
+    if (!shown.auxLoads[aux.id]) continue;
+    if (aux.terminals.length === 2) consider(aux.terminals[0], aux.terminals[1]);
+    if (aux.terminals.length >= 3) {
+      const phases = aux.terminals.map((terminal) => phaseOf(terminal));
+      if (phases[0] && phases[1] && phases[2] && new Set(phases).size === 3) {
+        aux.terminals.forEach((terminal, index) => targets[phases[index]!].add(terminal));
+      }
+    }
   }
   for (const motor of spec.motors) {
     if (motor.mode === 'single-phase-rev') {
@@ -561,14 +573,14 @@ function loopDisplayNodes(
   paint('R', live);
   paint('T', neutral);
   paint('S', phaseS);
-  // 只留電流真的走通的螺絲。線圈或馬達沒有動作時，
+  // 只留電流真的走通的螺絲。線圈、燈、馬達沒有動作時，
   // 共同線雖然接到那顆螺絲，電流被擋住，接點維持原色。
   for (const id of inactiveLoadTerminals(spec, shown)) {
     live.delete(id);
     neutral.delete(id);
     phaseS.delete(id);
   }
-  // 接點螺絲要電流從這一腳走進、從對腳走出，而且這條路有經過線圈或馬達繞組，才變色。
+  // 接點螺絲要電流從這一腳走進、從對腳走出才變色。
   // 只是並接在同一條線上、接點本身沒有導通的螺絲維持原色。
   for (const id of shuntContactTerminals(spec, adj, live, neutral, phaseS)) {
     live.delete(id);
@@ -604,6 +616,10 @@ const CONTACT_PAIRS_BY_KIND: Partial<Record<DeviceBox['kind'], ReadonlyArray<rea
   ],
   overload: [
     ['95', '96'],
+    ['97', '98'],
+  ],
+  breaker: [
+    ['53', '54'],
     ['97', '98'],
   ],
 };
