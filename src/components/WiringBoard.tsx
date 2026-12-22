@@ -651,8 +651,8 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
       !rectOverlapsTerminals(dev.x + 5, centerY, dev.w - 10, centerH, devTerms, 12.5);
 
     // Special right-shifted center band for wide breakers with left-side aux pins (e.g., Q7 Q1)
-    const rightCenterX = dev.x + 42;
-    const rightCenterW = dev.w - 48;
+    const rightCenterW = Math.min(100, dev.w - 48);
+    const rightCenterX = dev.x + dev.w - rightCenterW - 8;
     const rightCenterClear =
       !centerBandClear &&
       dev.kind === 'breaker' &&
