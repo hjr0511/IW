@@ -1207,7 +1207,10 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                 padStroke = spec.accentHex;
               }
 
-              const radius = isSelected || isHovered || isGuidedEndpoint || isEnergized ? 12 : 9.5;
+              const wideLabel = term.label.length >= 3 || /^[\u4e00-\u9fff]{2}$/.test(term.label);
+              const radius = isSelected || isHovered || isGuidedEndpoint || isEnergized
+                ? (wideLabel ? 14 : 12.5)
+                : (wideLabel ? 12.5 : 11);
 
               return (
                 <g
@@ -1260,10 +1263,10 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
 
                   <text
                     x={term.x}
-                    y={term.y + 3.2}
+                    y={term.y + 3.7}
                     textAnchor="middle"
                     className={`font-mono font-bold select-none ${
-                      term.label.length >= 3 ? 'text-[7.5px]' : 'text-[8.5px]'
+                      term.label.length >= 3 ? 'text-[9px]' : 'text-[10px]'
                     } ${isSelected || isEnergized ? 'fill-white' : 'fill-slate-900'}`}
                   >
                     {term.label}
@@ -1272,14 +1275,14 @@ export const WiringBoard: React.FC<WiringBoardProps> = ({
                   {!hideWires && count >= 2 && (
                     <g>
                       <circle
-                        cx={term.x + 10}
-                        cy={term.y - 9}
+                        cx={term.x + 12}
+                        cy={term.y - 11}
                         r={6}
                         fill={count > 2 ? '#DC2626' : '#0F172A'}
                       />
                       <text
-                        x={term.x + 10}
-                        y={term.y - 6.2}
+                        x={term.x + 12}
+                        y={term.y - 8.2}
                         textAnchor="middle"
                         className="text-[8px] font-mono font-bold fill-white select-none"
                       >
